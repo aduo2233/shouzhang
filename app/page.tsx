@@ -1,7 +1,10 @@
 "use client";
 
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpenText, CalendarDays, Columns3, PenLine } from "lucide-react";
+import { BookOpenText, CalendarDays, Columns3, Feather, ImagePlus, PenLine, X } from "lucide-react";
+import { ThemePanel } from "./components/ThemePanel";
+import { defaultThemeId, getTheme, MotionLevel, SaveEffect, ThemeId } from "./theme/theme-config";
+import { soundscapeManager } from "./theme/soundscape-manager";
 
 type Photo = { id: string; url: string; name: string };
 type Entry = {
@@ -144,8 +147,61 @@ export default function Home() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [editMessage, setEditMessage] = useState("");
+  const [themeId, setThemeId] = useState<ThemeId>(defaultThemeId);
+  const [motion, setMotion] = useState<MotionLevel>("gentle");
+  const [ambient, setAmbient] = useState(false);
+  const [ambientVolume, setAmbientVolume] = useState(0.35);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [themePanelOpen, setThemePanelOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [saveBurst, setSaveBurst] = useState<SaveEffect | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const contentInput = useRef<HTMLTextAreaElement>(null);
+  const settingsHydrated = useRef(false);
+  const activeTheme = getTheme(themeId);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shiguang-theme-settings-v1") ?? "null") as Partial<{ themeId: ThemeId; motion: MotionLevel; ambient: boolean; ambientVolume: number; sidebarCollapsed: boolean }> | null;
+        settingsHydrated.current = true;
+        if (!saved) return;
+        if (saved.themeId) setThemeId(saved.themeId);
+        if (saved.motion) setMotion(saved.motion);
+        if (typeof saved.ambient === "boolean") setAmbient(saved.ambient);
+        if (typeof saved.ambientVolume === "number") setAmbientVolume(saved.ambientVolume);
+        if (typeof saved.sidebarCollapsed === "boolean") setSidebarCollapsed(saved.sidebarCollapsed);
+      } catch { /* Ignore invalid local-only preferences. */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!settingsHydrated.current) return;
+    localStorage.setItem("shiguang-theme-settings-v1", JSON.stringify({ themeId, motion, ambient, ambientVolume, sidebarCollapsed }));
+    soundscapeManager.setSource(activeTheme.soundscape);
+    soundscapeManager.setVolume(ambientVolume);
+    void soundscapeManager.setEnabled(ambient);
+  }, [themeId, motion, ambient, ambientVolume, sidebarCollapsed, activeTheme.soundscape]);
+
+  useEffect(() => {
+    const handleFullscreen = () => setFocusMode(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", handleFullscreen);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreen);
+  }, []);
+
+  function celebrateSave() {
+    setSaveBurst(activeTheme.saveEffect);
+    window.setTimeout(() => setSaveBurst(null), motion === "standard" ? 1600 : 1100);
+  }
+
+  async function toggleFocus() {
+    setThemePanelOpen(false);
+    const entering = !document.fullscreenElement;
+    if (entering) await document.documentElement.requestFullscreen?.().catch(() => undefined);
+    else await document.exitFullscreen().catch(() => undefined);
+    setFocusMode(entering);
+  }
 
   const previews = useMemo(
     () => files.map((file) => ({ file, url: URL.createObjectURL(file) })),
@@ -170,7 +226,8 @@ export default function Home() {
   }
 
   useEffect(() => {
-    void loadEntries();
+    const timer = window.setTimeout(() => void loadEntries(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function compressPhoto(file: File) {
@@ -236,6 +293,7 @@ export default function Home() {
       setTags([]);
       setFiles([]);
       setMessage("已经好好收进手帐里了。");
+      celebrateSave();
     } catch {
       setMessage("这次没有保存成功，请再试一次。");
     } finally {
@@ -300,6 +358,7 @@ export default function Home() {
       setEntries((current) => current.map((entry) => entry.id === id ? data.entry : entry).sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.localeCompare(a.createdAt)));
       setEditingId(null);
       setEditDraft(null);
+      celebrateSave();
     } catch {
       setEditMessage("修改没有保存成功，请再试一次。");
     } finally {
@@ -331,10 +390,14 @@ export default function Home() {
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell${sidebarCollapsed ? " sidebar-collapsed" : ""}${focusMode ? " focus-mode" : ""}`} data-theme={themeId} data-motion={motion}>
+      <div className="ambient-scene" aria-hidden="true">
+        <span /><span /><span /><span /><span /><span />
+      </div>
+      {saveBurst && <div className="save-burst" data-effect={saveBurst} aria-hidden="true"><span>✦</span><span>·</span><span>⌁</span><span>✧</span><span>·</span></div>}
       <aside className="sidebar">
         <a className="brand" href="#top" aria-label="拾光手帐首页">
-          <span className="brand-mark">拾</span>
+          <span className="brand-mark"><Feather size={22} aria-hidden="true" /><b>拾</b></span>
           <span><strong>拾光</strong><small>我的生活手帐</small></span>
         </a>
 
@@ -370,9 +433,27 @@ export default function Home() {
             <p className="eyebrow">MY LITTLE MOMENTS</p>
             <h1>{view === "write" ? "今天，想记住什么？" : view === "memories" ? "沿着时光慢慢翻阅" : view === "month" ? "把日子铺成一页月历" : "这一周，发生了什么？"}</h1>
           </div>
-          <div className="date-chip">
-            <span>{new Date().toLocaleDateString("zh-CN", { month: "short" })}</span>
-            <strong>{new Date().getDate()}</strong>
+          <div className="topbar-actions">
+            <ThemePanel
+              open={themePanelOpen}
+              currentTheme={themeId}
+              motion={motion}
+              ambient={ambient}
+              volume={ambientVolume}
+              collapsed={sidebarCollapsed}
+              activeTheme={activeTheme}
+              onToggleOpen={() => setThemePanelOpen((current) => !current)}
+              onThemeChange={setThemeId}
+              onMotionChange={setMotion}
+              onAmbientChange={setAmbient}
+              onVolumeChange={setAmbientVolume}
+              onToggleSidebar={() => setSidebarCollapsed((current) => !current)}
+              onFocus={toggleFocus}
+            />
+            <div className="date-chip">
+              <span>{new Date().toLocaleDateString("zh-CN", { month: "short" })}</span>
+              <strong>{new Date().getDate()}</strong>
+            </div>
           </div>
         </header>
 
@@ -437,7 +518,7 @@ export default function Home() {
               <div className="paper-bottom">
                 <div className="tag-photo-row">
                   <button className="photo-button" type="button" disabled={processingPhotos} onClick={() => fileInput.current?.click()}>
-                    <span>＋</span> {processingPhotos ? "正在整理照片…" : "添加照片"}
+                    <ImagePlus size={17} aria-hidden="true" /> {processingPhotos ? "正在整理照片…" : "添加照片"}
                   </button>
                   <input ref={fileInput} hidden type="file" accept="image/*" multiple onChange={selectFiles} />
                   <TagInput value={tags} onChange={setTags} compact />
@@ -478,7 +559,7 @@ export default function Home() {
                 <p>共收藏了 <strong>{entries.length}</strong> 个日常片段</p>
                 <small>{view === "memories" ? "全部日记" : view === "month" ? "月历视图" : "周视图"}</small>
               </div>
-              <button onClick={() => setView("write")}>＋ 写下今天</button>
+              <button onClick={() => setView("write")}><PenLine size={15} aria-hidden="true" /> 写下今天</button>
             </div>
             <div className="tag-filter-panel">
               <span>按标签筛选</span>
@@ -561,8 +642,8 @@ export default function Home() {
                       {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
                     </div>
                     <div className="entry-actions">
-                      <button onClick={() => beginEdit(entry)} aria-label="修改这篇记录">✎</button>
-                      <button onClick={() => removeEntry(entry.id)} aria-label="删除这篇记录">×</button>
+                      <button onClick={() => beginEdit(entry)} aria-label="修改这篇记录"><PenLine size={15} /></button>
+                      <button onClick={() => removeEntry(entry.id)} aria-label="删除这篇记录"><X size={16} /></button>
                     </div>
                   </article>
                 ))}
