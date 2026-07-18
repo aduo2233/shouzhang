@@ -137,8 +137,7 @@ export default function Home() {
   const [saving, setSaving] = useState(false);
   const [processingPhotos, setProcessingPhotos] = useState(false);
   const [message, setMessage] = useState("");
-  const [view, setView] = useState<"write" | "memories">("write");
-  const [memoryMode, setMemoryMode] = useState<"list" | "month" | "week">("list");
+  const [view, setView] = useState<"write" | "memories" | "month" | "week">("write");
   const [calendarAnchor, setCalendarAnchor] = useState(localDate());
   const [filterTags, setFilterTags] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -318,7 +317,7 @@ export default function Home() {
 
   function shiftCalendar(amount: number) {
     const anchor = dateFromKey(calendarAnchor);
-    if (memoryMode === "month") anchor.setMonth(anchor.getMonth() + amount, 1);
+    if (view === "month") anchor.setMonth(anchor.getMonth() + amount, 1);
     else anchor.setDate(anchor.getDate() + amount * 7);
     setCalendarAnchor(dateKey(anchor));
   }
@@ -342,9 +341,15 @@ export default function Home() {
           <button className={view === "write" ? "active" : ""} onClick={() => setView("write")}>
             <span>✎</span> 写手帐
           </button>
-          <button className={view === "memories" ? "active" : ""} onClick={() => setView("memories")}>
-            <span>▦</span> 时光簿
-          </button>
+          <div className={`nav-group${view !== "write" ? " open" : ""}`}>
+            <button className={view === "memories" ? "active" : view === "month" || view === "week" ? "parent-active" : ""} onClick={() => setView("memories")}>
+              <span>▦</span> 时光簿
+            </button>
+            <div className="sub-nav">
+              <button className={view === "month" ? "active" : ""} onClick={() => setView("month")}><span>—</span> 月历</button>
+              <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}><span>—</span> 周视图</button>
+            </div>
+          </div>
         </nav>
 
         <div className="sidebar-quote">
@@ -362,7 +367,7 @@ export default function Home() {
         <header className="topbar">
           <div>
             <p className="eyebrow">MY LITTLE MOMENTS</p>
-            <h1>{view === "write" ? "今天，想记住什么？" : "沿着时光慢慢翻阅"}</h1>
+            <h1>{view === "write" ? "今天，想记住什么？" : view === "memories" ? "沿着时光慢慢翻阅" : view === "month" ? "把日子铺成一页月历" : "这一周，发生了什么？"}</h1>
           </div>
           <div className="date-chip">
             <span>{new Date().toLocaleDateString("zh-CN", { month: "short" })}</span>
@@ -470,11 +475,7 @@ export default function Home() {
             <div className="memory-toolbar">
               <div>
                 <p>共收藏了 <strong>{entries.length}</strong> 个日常片段</p>
-                <div className="memory-mode-tabs" aria-label="时光簿视图">
-                  <button className={memoryMode === "list" ? "active" : ""} onClick={() => setMemoryMode("list")}>☰ 列表</button>
-                  <button className={memoryMode === "month" ? "active" : ""} onClick={() => setMemoryMode("month")}>▦ 月历</button>
-                  <button className={memoryMode === "week" ? "active" : ""} onClick={() => setMemoryMode("week")}>▤ 周视图</button>
-                </div>
+                <small>{view === "memories" ? "全部日记" : view === "month" ? "月历视图" : "周视图"}</small>
               </div>
               <button onClick={() => setView("write")}>＋ 写下今天</button>
             </div>
@@ -485,9 +486,9 @@ export default function Home() {
                 {availableTags.map((tag) => <button key={tag} className={filterTags.includes(tag) ? "active" : ""} onClick={() => setFilterTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}>#{tag}</button>)}
               </div>
             </div>
-            {memoryMode !== "list" && <div className="calendar-nav">
+            {(view === "month" || view === "week") && <div className="calendar-nav">
               <button onClick={() => shiftCalendar(-1)} aria-label="上一段时间">‹</button>
-              <strong>{memoryMode === "month"
+              <strong>{view === "month"
                 ? `${monthAnchor.getFullYear()} 年 ${monthAnchor.getMonth() + 1} 月`
                 : `${weekStart.getMonth() + 1}月${weekStart.getDate()}日 — ${weekDays[6].getMonth() + 1}月${weekDays[6].getDate()}日`}</strong>
               <button onClick={() => setCalendarAnchor(localDate())}>今天</button>
@@ -499,7 +500,7 @@ export default function Home() {
               <div className="empty-book"><span>✦</span><h2>时光簿还是空的</h2><p>去记录今天吧，哪怕只是一句话。</p></div>
             ) : filteredEntries.length === 0 ? (
               <div className="empty-book"><span>⌕</span><h2>没有符合标签的记录</h2><p>换一个标签组合看看吧。</p></div>
-            ) : memoryMode === "list" ? (
+            ) : view === "memories" ? (
               <div className="entry-list">
                 {filteredEntries.map((entry) => editingId === entry.id && editDraft ? (
                   <form className="entry-card entry-edit-card" key={entry.id} onSubmit={(event) => updateEntry(event, entry.id)}>
@@ -565,7 +566,7 @@ export default function Home() {
                   </article>
                 ))}
               </div>
-            ) : memoryMode === "month" ? (
+            ) : view === "month" ? (
               <div className="month-calendar">
                 <div className="calendar-weekdays">{weekDayNames.map((name) => <span key={name}>{name}</span>)}</div>
                 <div className="month-grid">

@@ -20,6 +20,13 @@ button { color: inherit; }
 .main-nav button span { display: inline-block; width: 28px; font-size: 19px; }
 .main-nav button:hover { color: #fff; background: rgba(255,255,255,.08); }
 .main-nav button.active { color: #526b60; background: #fffdf8; box-shadow: 0 7px 20px rgba(44,62,53,.12); font-weight: 600; }
+.nav-group { display: grid; gap: 5px; }
+.nav-group > button { width: 100%; }
+.nav-group > button.parent-active { color: white; background: rgba(255,255,255,.1); }
+.sub-nav { display: grid; gap: 2px; margin-left: 24px; padding-left: 9px; border-left: 1px solid rgba(255,255,255,.2); }
+.main-nav .sub-nav button { padding: 8px 10px; font-size: 12px; }
+.main-nav .sub-nav button span { width: 19px; opacity: .5; }
+.main-nav .sub-nav button.active { color: white; background: rgba(255,255,255,.16); box-shadow: none; }
 .sidebar-quote { margin: auto 0; position: relative; color: rgba(255,255,255,.78); font-family: var(--font-serif), serif; line-height: 2; font-size: 13px; letter-spacing: .08em; }
 .sidebar-quote > span { position: absolute; font-size: 52px; opacity: .12; left: -8px; top: -34px; }
 .sidebar-foot { display: flex; gap: 10px; align-items: center; position: relative; border-top: 1px solid rgba(255,255,255,.15); padding-top: 22px; }
@@ -98,11 +105,9 @@ button { color: inherit; }
 .memories-view { max-width: 980px; margin: auto; }
 .memory-toolbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; color: #8b8278; font-size: 13px; }
 .memory-toolbar p { margin: 0 0 12px; }
+.memory-toolbar small { color: #a49b91; font-size: 10px; letter-spacing: .13em; }
 .memory-toolbar strong { color: #61766b; font-size: 18px; }
 .memory-toolbar > button { border: 0; background: #72877c; color: white; border-radius: 9px; padding: 11px 17px; cursor: pointer; }
-.memory-mode-tabs { display: inline-flex; gap: 4px; padding: 4px; background: rgba(255,253,248,.75); border: 1px solid #ded9cf; border-radius: 10px; }
-.memory-mode-tabs button { border: 0; background: transparent; color: #8a8178; border-radius: 7px; padding: 7px 11px; font-size: 11px; cursor: pointer; }
-.memory-mode-tabs button.active { background: #71857a; color: white; box-shadow: 0 3px 9px rgba(76,98,87,.14); }
 .tag-filter-panel { margin-bottom: 20px; padding: 13px 16px; background: rgba(255,253,248,.72); border: 1px solid rgba(117,105,89,.08); border-radius: 9px; }
 .tag-filter-panel > span { display: block; margin-bottom: 8px; color: #9b9186; font-size: 10px; letter-spacing: .13em; }
 .tag-filter-panel > div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -210,8 +215,12 @@ button { color: inherit; }
   .app-shell { display: block; padding-bottom: 74px; }
   .sidebar { inset: auto 0 0; width: 100%; height: 66px; padding: 8px 20px; flex-direction: row; align-items: center; justify-content: center; }
   .brand, .sidebar-quote, .sidebar-foot { display: none; }
-  .main-nav { margin: 0; display: flex; gap: 10px; }
-  .main-nav button { padding: 11px 18px; }
+  .main-nav { width: 100%; margin: 0; display: flex; gap: 8px; overflow-x: auto; }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-group { display: contents; }
+  .sub-nav { display: flex; gap: 7px; margin: 0; padding: 0; border: 0; }
+  .main-nav button { flex: none; padding: 11px 15px; }
+  .main-nav .sub-nav button { padding: 11px 13px; white-space: nowrap; }
   .main-nav button.active { box-shadow: none; }
   .content { padding: 28px 16px 50px; }
   .topbar { align-items: center; margin-bottom: 22px; }
@@ -228,8 +237,6 @@ button { color: inherit; }
   .right-rail { grid-template-columns: 1fr; }
   .memory-toolbar { gap: 14px; }
   .memory-toolbar > button { white-space: nowrap; padding: 10px 12px; }
-  .memory-mode-tabs { display: flex; }
-  .memory-mode-tabs button { flex: 1; padding: 7px 8px; }
   .calendar-nav strong { min-width: 150px; font-size: 14px; }
   .month-calendar { overflow-x: auto; }
   .calendar-weekdays, .month-grid { min-width: 700px; }
