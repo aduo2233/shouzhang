@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 
 type Photo = { id: string; url: string; name: string };
 type Entry = {
@@ -12,6 +12,10 @@ type Entry = {
   tags: string[];
   photos: Photo[];
   createdAt: string;
+};
+type EditDraft = Pick<Entry, "entryDate" | "title" | "content" | "mood" | "tags"> & {
+  keptPhotos: Photo[];
+  newFiles: File[];
 };
 
 const moods = [
@@ -36,20 +40,79 @@ function readableDate(value: string) {
   }).format(new Date(`${value}T12:00:00`));
 }
 
+function TagInput({ value, onChange, compact = false }: { value: string[]; onChange: (tags: string[]) => void; compact?: boolean }) {
+  const [draft, setDraft] = useState("");
+
+  function addTags(raw: string) {
+    const next = raw.split(/[,，\n]/).map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean);
+    if (next.length > 0) onChange(Array.from(new Set([...value, ...next])).slice(0, 12));
+    setDraft("");
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter" || event.key === "," || event.key === "，") {
+      event.preventDefault();
+      addTags(draft);
+    } else if (event.key === "Backspace" && !draft && value.length > 0) {
+      onChange(value.slice(0, -1));
+    }
+  }
+
+  return (
+    <div className={`multi-tag-input${compact ? " compact" : ""}`}>
+      {value.map((tag) => (
+        <span key={tag}>#{tag}<button type="button" onClick={() => onChange(value.filter((item) => item !== tag))} aria-label={`删除标签 ${tag}`}>×</button></span>
+      ))}
+      <input
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={() => draft.trim() && addTags(draft)}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData("text");
+          if (/[,，\n]/.test(text)) { event.preventDefault(); addTags(text); }
+        }}
+        placeholder={value.length ? "继续添加…" : "输入标签，按回车添加"}
+        aria-label="添加标签"
+      />
+    </div>
+  );
+}
+
+function NewPhotoPreviews({ files, onRemove }: { files: File[]; onRemove: (index: number) => void }) {
+  const items = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files]);
+  useEffect(() => () => items.forEach((item) => URL.revokeObjectURL(item.url)), [items]);
+  return (
+    <div className="preview-grid edit-preview-grid">
+      {items.map(({ file, url }, index) => (
+        <figure key={`${file.name}-${index}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={file.name} />
+          <button type="button" onClick={() => onRemove(index)} aria-label={`移除 ${file.name}`}>×</button>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 export default function Home() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [date, setDate] = useState(localDate());
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [mood, setMood] = useState("🌿");
-  const [tags, setTags] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [processingPhotos, setProcessingPhotos] = useState(false);
   const [message, setMessage] = useState("");
   const [view, setView] = useState<"write" | "memories">("write");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
+  const [editMessage, setEditMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const contentInput = useRef<HTMLTextAreaElement>(null);
 
   const previews = useMemo(
     () => files.map((file) => ({ file, url: URL.createObjectURL(file) })),
@@ -127,7 +190,7 @@ export default function Home() {
     form.set("title", title.trim());
     form.set("content", content.trim());
     form.set("mood", mood);
-    form.set("tags", tags);
+    form.set("tags", tags.join(","));
     files.forEach((file) => form.append("photos", file));
 
     try {
@@ -137,7 +200,7 @@ export default function Home() {
       setEntries((current) => [data.entry, ...current]);
       setTitle("");
       setContent("");
-      setTags("");
+      setTags([]);
       setFiles([]);
       setMessage("已经好好收进手帐里了。");
     } catch {
@@ -151,6 +214,64 @@ export default function Home() {
     if (!window.confirm("确定删除这篇记录吗？")) return;
     const response = await fetch(`/api/entries/${id}`, { method: "DELETE" });
     if (response.ok) setEntries((current) => current.filter((entry) => entry.id !== id));
+  }
+
+  function beginEdit(entry: Entry) {
+    setEditingId(entry.id);
+    setEditDraft({
+      entryDate: entry.entryDate,
+      title: entry.title,
+      content: entry.content,
+      mood: entry.mood,
+      tags: [...entry.tags],
+      keptPhotos: [...entry.photos],
+      newFiles: [],
+    });
+    setEditMessage("");
+  }
+
+  async function selectEditFiles(event: ChangeEvent<HTMLInputElement>) {
+    if (!editDraft) return;
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    setProcessingPhotos(true);
+    try {
+      const images = (await Promise.all(selected.map(compressPhoto))).filter((file): file is File => Boolean(file));
+      setEditDraft((current) => current ? { ...current, newFiles: [...current.newFiles, ...images].slice(0, Math.max(0, 6 - current.keptPhotos.length)) } : current);
+    } finally {
+      setProcessingPhotos(false);
+    }
+  }
+
+  async function updateEntry(event: FormEvent, id: string) {
+    event.preventDefault();
+    if (!editDraft) return;
+    if (!editDraft.title.trim() && !editDraft.content.trim() && editDraft.keptPhotos.length + editDraft.newFiles.length === 0) {
+      setEditMessage("至少保留一句话或一张照片。");
+      return;
+    }
+    setSaving(true);
+    setEditMessage("");
+    const form = new FormData();
+    form.set("entryDate", editDraft.entryDate);
+    form.set("title", editDraft.title.trim());
+    form.set("content", editDraft.content.trim());
+    form.set("mood", editDraft.mood);
+    form.set("tags", editDraft.tags.join(","));
+    form.set("keepPhotoIds", JSON.stringify(editDraft.keptPhotos.map((photo) => photo.id)));
+    editDraft.newFiles.forEach((file) => form.append("photos", file));
+    try {
+      const response = await fetch(`/api/entries/${id}`, { method: "PUT", body: form });
+      if (!response.ok) throw new Error();
+      const data = (await response.json()) as { entry: Entry };
+      setEntries((current) => current.map((entry) => entry.id === id ? data.entry : entry).sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.localeCompare(a.createdAt)));
+      setEditingId(null);
+      setEditDraft(null);
+    } catch {
+      setEditMessage("修改没有保存成功，请再试一次。");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const todayEntry = entries.find((entry) => entry.entryDate === date);
@@ -224,10 +345,17 @@ export default function Home() {
                 className="title-input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    contentInput.current?.focus();
+                  }
+                }}
                 placeholder="给今天起个小标题……"
                 aria-label="手帐标题"
               />
               <textarea
+                ref={contentInput}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="写下今天发生的事、一个念头，或者此刻的感受……"
@@ -252,10 +380,7 @@ export default function Home() {
                     <span>＋</span> {processingPhotos ? "正在整理照片…" : "添加照片"}
                   </button>
                   <input ref={fileInput} hidden type="file" accept="image/*" multiple onChange={selectFiles} />
-                  <label className="tag-field">
-                    <span>#</span>
-                    <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="旅行, 家人, 小确幸" />
-                  </label>
+                  <TagInput value={tags} onChange={setTags} compact />
                 </div>
                 <div className="save-row">
                   <span className={message ? "form-message show" : "form-message"}>{message}</span>
@@ -298,7 +423,50 @@ export default function Home() {
               <div className="empty-book"><span>✦</span><h2>时光簿还是空的</h2><p>去记录今天吧，哪怕只是一句话。</p></div>
             ) : (
               <div className="entry-list">
-                {entries.map((entry) => (
+                {entries.map((entry) => editingId === entry.id && editDraft ? (
+                  <form className="entry-card entry-edit-card" key={entry.id} onSubmit={(event) => updateEntry(event, entry.id)}>
+                    <div className="edit-top-row">
+                      <label><span>日期</span><input type="date" value={editDraft.entryDate} onChange={(event) => setEditDraft({ ...editDraft, entryDate: event.target.value })} /></label>
+                      <div className="mood-picker edit-moods">
+                        <span>心情</span>
+                        <div>{moods.map((item) => <button type="button" key={item.emoji} className={editDraft.mood === item.emoji ? "selected" : ""} onClick={() => setEditDraft({ ...editDraft, mood: item.emoji })} aria-label={item.label}>{item.emoji}</button>)}</div>
+                      </div>
+                    </div>
+                    <input
+                      className="edit-title-input"
+                      value={editDraft.title}
+                      onChange={(event) => setEditDraft({ ...editDraft, title: event.target.value })}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          event.currentTarget.form?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+                        }
+                      }}
+                      placeholder="记录标题"
+                    />
+                    <textarea className="edit-content-input" value={editDraft.content} onChange={(event) => setEditDraft({ ...editDraft, content: event.target.value })} placeholder="记录内容" />
+
+                    {editDraft.keptPhotos.length > 0 && <div className="edit-photo-grid">
+                      {editDraft.keptPhotos.map((photo) => <figure key={photo.id}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.url} alt={photo.name} />
+                        <button type="button" onClick={() => setEditDraft({ ...editDraft, keptPhotos: editDraft.keptPhotos.filter((item) => item.id !== photo.id) })} aria-label={`删除照片 ${photo.name}`}>×</button>
+                      </figure>)}
+                    </div>}
+                    {editDraft.newFiles.length > 0 && <NewPhotoPreviews files={editDraft.newFiles} onRemove={(index) => setEditDraft({ ...editDraft, newFiles: editDraft.newFiles.filter((_, itemIndex) => itemIndex !== index) })} />}
+
+                    <TagInput value={editDraft.tags} onChange={(nextTags) => setEditDraft({ ...editDraft, tags: nextTags })} />
+                    <div className="edit-actions">
+                      <label className={editDraft.keptPhotos.length + editDraft.newFiles.length >= 6 ? "edit-add-photo disabled" : "edit-add-photo"}>
+                        ＋ 添加照片
+                        <input hidden type="file" accept="image/*" multiple disabled={processingPhotos || editDraft.keptPhotos.length + editDraft.newFiles.length >= 6} onChange={selectEditFiles} />
+                      </label>
+                      <span>{editMessage}</span>
+                      <button type="button" className="cancel-edit" onClick={() => { setEditingId(null); setEditDraft(null); }}>取消</button>
+                      <button type="submit" className="confirm-edit" disabled={saving || processingPhotos}>{saving ? "保存中…" : "保存修改"}</button>
+                    </div>
+                  </form>
+                ) : (
                   <article className="entry-card" key={entry.id}>
                     <div className="entry-date"><strong>{entry.entryDate.slice(8)}</strong><span>{readableDate(entry.entryDate)}</span></div>
                     <div className="entry-body">
@@ -312,7 +480,10 @@ export default function Home() {
                       </div>}
                       {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
                     </div>
-                    <button className="delete-button" onClick={() => removeEntry(entry.id)} aria-label="删除这篇记录">×</button>
+                    <div className="entry-actions">
+                      <button onClick={() => beginEdit(entry)} aria-label="修改这篇记录">✎</button>
+                      <button onClick={() => removeEntry(entry.id)} aria-label="删除这篇记录">×</button>
+                    </div>
                   </article>
                 ))}
               </div>

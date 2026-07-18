@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   const title = String(form.get("title") ?? "").slice(0, 120);
   const content = String(form.get("content") ?? "").slice(0, 20_000);
   const mood = String(form.get("mood") ?? "🌿").slice(0, 8);
-  const tagList = String(form.get("tags") ?? "").split(/[,，]/).map((tag) => tag.trim()).filter(Boolean).slice(0, 8);
+  const tagList = Array.from(new Set(String(form.get("tags") ?? "").split(/[,，]/).map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean))).slice(0, 12);
   const uploads = form.getAll("photos").filter((item): item is File => item instanceof File && item.size > 0).slice(0, 6);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(entryDate) || (!title && !content && uploads.length === 0)) {
