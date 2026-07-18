@@ -16,8 +16,8 @@ button { color: inherit; }
 .brand strong { font-family: var(--font-serif), serif; font-size: 21px; letter-spacing: .14em; }
 .brand small, .sidebar-foot small { opacity: .68; font-size: 11px; letter-spacing: .08em; margin-top: 2px; }
 .main-nav { margin-top: 72px; display: grid; gap: 10px; position: relative; }
-.main-nav button { border: 0; background: transparent; color: rgba(255,255,255,.72); border-radius: 10px; text-align: left; padding: 13px 15px; cursor: pointer; letter-spacing: .08em; transition: .2s ease; }
-.main-nav button span { display: inline-block; width: 28px; font-size: 19px; }
+.main-nav button { display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: rgba(255,255,255,.72); border-radius: 10px; text-align: left; padding: 13px 15px; cursor: pointer; letter-spacing: .08em; transition: .2s ease; }
+.main-nav .nav-icon { width: 20px; height: 20px; flex: none; stroke-width: 1.8; }
 .main-nav button:hover { color: #fff; background: rgba(255,255,255,.08); }
 .main-nav button.active { color: #526b60; background: #fffdf8; box-shadow: 0 7px 20px rgba(44,62,53,.12); font-weight: 600; }
 .sidebar-quote { margin: auto 0; position: relative; color: rgba(255,255,255,.78); font-family: var(--font-serif), serif; line-height: 2; font-size: 13px; letter-spacing: .08em; }

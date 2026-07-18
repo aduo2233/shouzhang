@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { BookOpenText, CalendarDays, Columns3, PenLine } from "lucide-react";
 
 type Photo = { id: string; url: string; name: string };
 type Entry = {
@@ -339,16 +340,16 @@ export default function Home() {
 
         <nav className="main-nav" aria-label="主要导航">
           <button className={view === "write" ? "active" : ""} onClick={() => setView("write")}>
-            <span>✎</span> 写手帐
+            <PenLine className="nav-icon" aria-hidden="true" /> 写手帐
           </button>
           <button className={view === "memories" ? "active" : ""} onClick={() => setView("memories")}>
-            <span>▦</span> 时光簿
+            <BookOpenText className="nav-icon" aria-hidden="true" /> 时光簿
           </button>
           <button className={view === "month" ? "active" : ""} onClick={() => setView("month")}>
-            <span>□</span> 月视图
+            <CalendarDays className="nav-icon" aria-hidden="true" /> 月视图
           </button>
           <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}>
-            <span>▥</span> 周视图
+            <Columns3 className="nav-icon" aria-hidden="true" /> 周视图
           </button>
         </nav>
 
