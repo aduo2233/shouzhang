@@ -341,15 +341,15 @@ export default function Home() {
           <button className={view === "write" ? "active" : ""} onClick={() => setView("write")}>
             <span>✎</span> 写手帐
           </button>
-          <div className={`nav-group${view !== "write" ? " open" : ""}`}>
-            <button className={view === "memories" ? "active" : view === "month" || view === "week" ? "parent-active" : ""} onClick={() => setView("memories")}>
-              <span>▦</span> 时光簿
-            </button>
-            <div className="sub-nav">
-              <button className={view === "month" ? "active" : ""} onClick={() => setView("month")}><span>—</span> 月历</button>
-              <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}><span>—</span> 周视图</button>
-            </div>
-          </div>
+          <button className={view === "memories" ? "active" : ""} onClick={() => setView("memories")}>
+            <span>▦</span> 时光簿
+          </button>
+          <button className={view === "month" ? "active" : ""} onClick={() => setView("month")}>
+            <span>□</span> 月视图
+          </button>
+          <button className={view === "week" ? "active" : ""} onClick={() => setView("week")}>
+            <span>▥</span> 周视图
+          </button>
         </nav>
 
         <div className="sidebar-quote">

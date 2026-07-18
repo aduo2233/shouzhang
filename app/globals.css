@@ -20,13 +20,6 @@ button { color: inherit; }
 .main-nav button span { display: inline-block; width: 28px; font-size: 19px; }
 .main-nav button:hover { color: #fff; background: rgba(255,255,255,.08); }
 .main-nav button.active { color: #526b60; background: #fffdf8; box-shadow: 0 7px 20px rgba(44,62,53,.12); font-weight: 600; }
-.nav-group { display: grid; gap: 5px; }
-.nav-group > button { width: 100%; }
-.nav-group > button.parent-active { color: white; background: rgba(255,255,255,.1); }
-.sub-nav { display: grid; gap: 2px; margin-left: 24px; padding-left: 9px; border-left: 1px solid rgba(255,255,255,.2); }
-.main-nav .sub-nav button { padding: 8px 10px; font-size: 12px; }
-.main-nav .sub-nav button span { width: 19px; opacity: .5; }
-.main-nav .sub-nav button.active { color: white; background: rgba(255,255,255,.16); box-shadow: none; }
 .sidebar-quote { margin: auto 0; position: relative; color: rgba(255,255,255,.78); font-family: var(--font-serif), serif; line-height: 2; font-size: 13px; letter-spacing: .08em; }
 .sidebar-quote > span { position: absolute; font-size: 52px; opacity: .12; left: -8px; top: -34px; }
 .sidebar-foot { display: flex; gap: 10px; align-items: center; position: relative; border-top: 1px solid rgba(255,255,255,.15); padding-top: 22px; }
@@ -217,10 +210,7 @@ button { color: inherit; }
   .brand, .sidebar-quote, .sidebar-foot { display: none; }
   .main-nav { width: 100%; margin: 0; display: flex; gap: 8px; overflow-x: auto; }
   .main-nav::-webkit-scrollbar { display: none; }
-  .nav-group { display: contents; }
-  .sub-nav { display: flex; gap: 7px; margin: 0; padding: 0; border: 0; }
   .main-nav button { flex: none; padding: 11px 15px; }
-  .main-nav .sub-nav button { padding: 11px 13px; white-space: nowrap; }
   .main-nav button.active { box-shadow: none; }
   .content { padding: 28px 16px 50px; }
   .topbar { align-items: center; margin-bottom: 22px; }
