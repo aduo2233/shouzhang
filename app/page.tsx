@@ -588,35 +588,30 @@ export default function Home() {
               </div>
             ) : (
               <div className="week-view">
-                <section className="week-photo-story">
-                  <div className="week-section-title"><span>本周影像</span><i /></div>
-                  {weekDays.flatMap((day) => (entriesByDate.get(dateKey(day)) ?? []).flatMap((entry) => entry.photos.map((photo) => ({ photo, entry })))).length > 0 ? (
-                    <div className="week-photo-strip">
-                      {weekDays.flatMap((day) => (entriesByDate.get(dateKey(day)) ?? []).flatMap((entry) => entry.photos.map((photo) => ({ photo, entry })))).slice(0, 7).map(({ photo, entry }) => <figure key={photo.id}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photo.url} alt={photo.name} loading="lazy" />
-                        <figcaption>{Number(entry.entryDate.slice(5, 7))}月{Number(entry.entryDate.slice(8))}日 · {entry.mood}</figcaption>
-                      </figure>)}
-                    </div>
-                  ) : <div className="week-no-photos">这一周还没有照片，文字也同样值得被收藏。</div>}
-                </section>
-                <section className="week-journals">
-                  <div className="week-section-title"><span>一周日记</span><i /></div>
+                <div className="vertical-week-board">
                   {weekDays.map((day) => {
                     const key = dateKey(day);
                     const dayEntries = entriesByDate.get(key) ?? [];
-                    return <article className={`week-day${key === localDate() ? " today" : ""}`} key={key}>
-                      <div className="week-day-date"><span>{weekDayNames[day.getDay()]}</span><strong>{day.getDate()}</strong><small>{day.getMonth() + 1}月</small></div>
-                      <div className="week-day-entries">
-                        {dayEntries.length > 0 ? dayEntries.map((entry) => <div className="week-entry" key={entry.id}>
+                    const photos = dayEntries.flatMap((entry) => entry.photos);
+                    return <article className={`vertical-day-column${key === localDate() ? " today" : ""}`} key={key}>
+                      <header className="vertical-day-header"><span>{weekDayNames[day.getDay()]}</span><strong>{day.getDate()}</strong><small>{day.getMonth() + 1}月</small></header>
+                      <div className="vertical-day-photo">
+                        {photos[0] ? <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={photos[0].url} alt={`${key} 的手帐照片`} loading="lazy" />
+                          {photos.length > 1 && <span>＋{photos.length - 1}</span>}
+                        </> : <div><span>◌</span><small>今日无照片</small></div>}
+                      </div>
+                      <div className="vertical-day-entries">
+                        {dayEntries.length > 0 ? dayEntries.map((entry) => <div className="vertical-week-entry" key={entry.id}>
                           <div><span>{entry.mood}</span><strong>{entry.title || "无题日常"}</strong></div>
                           {entry.content && <p>{entry.content}</p>}
                           {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
-                        </div>) : <p className="week-empty-day">这一天留白了</p>}
+                        </div>) : <p className="vertical-empty-day">这一天<br />留白了</p>}
                       </div>
                     </article>;
                   })}
-                </section>
+                </div>
               </div>
             )}
           </section>

@@ -176,31 +176,31 @@ button { color: inherit; }
 .calendar-note-preview > span { font-size: 16px; }
 .calendar-note-preview p { display: -webkit-box; margin: 5px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 11px/1.6 var(--font-serif); color: #77766f; }
 .calendar-empty-mark { height: 84px; display: grid; place-items: center; color: #d8d2c7; }
-.week-view { display: grid; gap: 18px; }
-.week-photo-story, .week-journals { background: rgba(255,253,248,.9); border: 1px solid #ded9cf; border-radius: 10px 10px 22px 10px; padding: 22px; box-shadow: 0 10px 30px rgba(80,76,63,.06); }
-.week-section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; color: #63746b; font: 600 13px var(--font-serif); letter-spacing: .1em; }
-.week-section-title i { flex: 1; height: 1px; background: #dfdbd2; }
-.week-photo-strip { display: grid; grid-template-columns: repeat(7, minmax(100px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 5px; }
-.week-photo-strip figure { position: relative; height: 150px; min-width: 100px; margin: 0; overflow: hidden; border-radius: 6px; }
-.week-photo-strip figure:nth-child(even) { margin-top: 9px; }
-.week-photo-strip img { width: 100%; height: 100%; object-fit: cover; }
-.week-photo-strip figcaption { position: absolute; inset: auto 0 0; padding: 20px 7px 6px; color: white; background: linear-gradient(transparent, rgba(35,40,37,.7)); font-size: 9px; }
-.week-no-photos { height: 120px; display: grid; place-items: center; color: #a69e94; background: #f4f1e9; border-radius: 7px; font: 12px var(--font-serif); }
-.week-journals { padding-bottom: 8px; }
-.week-day { display: grid; grid-template-columns: 82px 1fr; min-height: 100px; border-top: 1px solid #e5dfd5; padding: 16px 0; }
-.week-day.today { margin: 0 -10px; padding: 16px 10px; background: #f2f5f0; border-radius: 8px; }
-.week-day-date { display: grid; grid-template-columns: 1fr 1fr; align-content: start; padding-right: 18px; color: #7a867e; border-right: 1px solid #e2ddd4; }
-.week-day-date span { grid-column: 1 / -1; font-size: 10px; }
-.week-day-date strong { font: 600 28px var(--font-serif); }
-.week-day-date small { align-self: end; padding-bottom: 4px; color: #a79d92; font-size: 9px; }
-.week-day-entries { display: grid; gap: 12px; padding-left: 20px; }
-.week-entry + .week-entry { padding-top: 12px; border-top: 1px dashed #e5ded4; }
-.week-entry > div:first-child { display: flex; align-items: center; gap: 8px; }
-.week-entry > div:first-child span { font-size: 18px; }
-.week-entry strong { font: 600 14px var(--font-serif); color: #56665e; }
-.week-entry p { margin: 7px 0 0; white-space: pre-wrap; font: 12px/1.8 var(--font-serif); color: #77766f; }
-.week-entry .tags { margin-top: 8px; }
-.week-empty-day { margin: 12px 0; color: #bbb3a9; font: 11px var(--font-serif); }
+.week-view { overflow-x: auto; padding-bottom: 8px; }
+.vertical-week-board { display: grid; grid-template-columns: repeat(7, minmax(128px, 1fr)); min-width: 896px; overflow: hidden; background: rgba(255,253,248,.9); border: 1px solid #ded9cf; border-radius: 10px 10px 22px 10px; box-shadow: 0 10px 30px rgba(80,76,63,.06); }
+.vertical-day-column { min-width: 0; min-height: 520px; padding: 10px; border-right: 1px solid #e2ddd4; background: #fffdf8; }
+.vertical-day-column:last-child { border-right: 0; }
+.vertical-day-column.today { background: #f0f5ef; box-shadow: inset 0 3px #82988d; }
+.vertical-day-header { height: 54px; display: grid; grid-template-columns: 1fr auto; align-content: center; color: #75827a; }
+.vertical-day-header span { grid-column: 1 / -1; font-size: 9px; letter-spacing: .1em; }
+.vertical-day-header strong { font: 600 24px var(--font-serif); }
+.vertical-day-header small { align-self: end; padding-bottom: 4px; color: #a79d92; font-size: 9px; }
+.vertical-day-photo { position: relative; height: 150px; overflow: hidden; background: #f0ece4; border-radius: 6px; }
+.vertical-day-photo > img { width: 100%; height: 100%; object-fit: cover; }
+.vertical-day-photo > span { position: absolute; right: 5px; bottom: 5px; padding: 3px 7px; color: white; background: rgba(51,57,53,.68); border-radius: 13px; font-size: 9px; }
+.vertical-day-photo > div { height: 100%; display: grid; place-content: center; gap: 5px; text-align: center; color: #b2aaa0; }
+.vertical-day-photo > div span { font-size: 27px; }
+.vertical-day-photo > div small { font: 9px var(--font-serif); }
+.vertical-day-entries { display: grid; gap: 10px; padding-top: 12px; }
+.vertical-week-entry { min-width: 0; padding: 9px; background: #f5f1e8; border-radius: 6px; }
+.vertical-week-entry + .vertical-week-entry { border-top: 1px dashed #ddd5c8; }
+.vertical-week-entry > div:first-child { display: flex; align-items: center; gap: 5px; }
+.vertical-week-entry > div:first-child span { font-size: 15px; }
+.vertical-week-entry strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px var(--font-serif); color: #56665e; }
+.vertical-week-entry p { display: -webkit-box; margin: 7px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; white-space: pre-wrap; font: 10px/1.7 var(--font-serif); color: #77766f; }
+.vertical-week-entry .tags { gap: 4px; margin-top: 8px; }
+.vertical-week-entry .tags span { padding: 3px 6px; font-size: 8px; }
+.vertical-empty-day { margin: 28px 0; text-align: center; color: #c1b9af; font: 10px/1.8 var(--font-serif); }
 .empty-book, .loading-note { min-height: 420px; display: grid; place-content: center; text-align: center; color: #999187; background: rgba(255,253,248,.7); border-radius: 12px; }
 .empty-book span { color: #9eafa6; font-size: 40px; }
 .empty-book h2 { margin: 12px 0 6px; font: 600 22px var(--font-serif); color: #5c6d64; }
@@ -241,9 +241,7 @@ button { color: inherit; }
   .month-calendar { overflow-x: auto; }
   .calendar-weekdays, .month-grid { min-width: 700px; }
   .calendar-day { min-height: 120px; }
-  .week-photo-story, .week-journals { padding: 17px; }
-  .week-photo-strip { grid-template-columns: repeat(7, 120px); }
-  .week-day { grid-template-columns: 65px 1fr; }
+  .vertical-week-board { min-width: 840px; grid-template-columns: repeat(7, 120px); }
   .entry-card { grid-template-columns: 1fr; padding: 24px 22px; }
   .entry-date { flex-direction: row; gap: 10px; align-items: baseline; border: 0; border-bottom: 1px solid #e4ded3; padding: 0 0 12px; }
   .entry-date strong { font-size: 24px; }
