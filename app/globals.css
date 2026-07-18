@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --ink: #3f4642; --sage: #70877c; --sage-deep: #526b60; --cream: #f5f1e8; --paper: #fffdf8; --line: #ded8cb; --rose: #c9968a; }
+:root { --ink: #3f4642; --sage: #70877c; --sage-deep: #526b60; --cream: #f5f1e8; --paper: #fffdf8; --line: #ded8cb; --rose: #c9968a; --font-sans: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", serif; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: #f2efe8; color: var(--ink); font-family: var(--font-sans), sans-serif; }
