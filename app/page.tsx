@@ -25,6 +25,31 @@ const moods = [
   { emoji: "🌧️", label: "低落" },
   { emoji: "🌙", label: "疲惫" },
 ];
+const builtInTags = ["日常", "家人", "美食", "旅行", "工作", "阅读", "运动", "宅家", "小确幸", "纪念日"];
+const weekDayNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+function dateKey(value: Date) {
+  const offset = value.getTimezoneOffset() * 60_000;
+  return new Date(value.getTime() - offset).toISOString().slice(0, 10);
+}
+
+function dateFromKey(value: string) {
+  return new Date(`${value}T12:00:00`);
+}
+
+function startOfWeek(value: Date) {
+  const result = new Date(value);
+  const day = result.getDay() || 7;
+  result.setDate(result.getDate() - day + 1);
+  result.setHours(12, 0, 0, 0);
+  return result;
+}
+
+function addDays(value: Date, amount: number) {
+  const result = new Date(value);
+  result.setDate(result.getDate() + amount);
+  return result;
+}
 
 function localDate() {
   const now = new Date();
@@ -75,6 +100,11 @@ function TagInput({ value, onChange, compact = false }: { value: string[]; onCha
         placeholder={value.length ? "继续添加…" : "输入标签，按回车添加"}
         aria-label="添加标签"
       />
+      <div className="suggested-tags" aria-label="常用标签">
+        {builtInTags.filter((tag) => !value.includes(tag)).map((tag) => (
+          <button type="button" key={tag} onClick={() => onChange([...value, tag].slice(0, 12))}>＋{tag}</button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -108,6 +138,9 @@ export default function Home() {
   const [processingPhotos, setProcessingPhotos] = useState(false);
   const [message, setMessage] = useState("");
   const [view, setView] = useState<"write" | "memories">("write");
+  const [memoryMode, setMemoryMode] = useState<"list" | "month" | "week">("list");
+  const [calendarAnchor, setCalendarAnchor] = useState(localDate());
+  const [filterTags, setFilterTags] = useState<string[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [editMessage, setEditMessage] = useState("");
@@ -275,6 +308,27 @@ export default function Home() {
   }
 
   const todayEntry = entries.find((entry) => entry.entryDate === date);
+  const availableTags = useMemo(() => Array.from(new Set([...builtInTags, ...entries.flatMap((entry) => entry.tags)])), [entries]);
+  const filteredEntries = useMemo(() => filterTags.length === 0 ? entries : entries.filter((entry) => filterTags.every((tag) => entry.tags.includes(tag))), [entries, filterTags]);
+  const entriesByDate = useMemo(() => {
+    const grouped = new Map<string, Entry[]>();
+    filteredEntries.forEach((entry) => grouped.set(entry.entryDate, [...(grouped.get(entry.entryDate) ?? []), entry]));
+    return grouped;
+  }, [filteredEntries]);
+
+  function shiftCalendar(amount: number) {
+    const anchor = dateFromKey(calendarAnchor);
+    if (memoryMode === "month") anchor.setMonth(anchor.getMonth() + amount, 1);
+    else anchor.setDate(anchor.getDate() + amount * 7);
+    setCalendarAnchor(dateKey(anchor));
+  }
+
+  const monthAnchor = dateFromKey(calendarAnchor);
+  const monthStart = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), 1, 12);
+  const monthGridStart = addDays(monthStart, -monthStart.getDay());
+  const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
+  const weekStart = startOfWeek(dateFromKey(calendarAnchor));
+  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
   return (
     <main className="app-shell">
@@ -414,16 +468,40 @@ export default function Home() {
         ) : (
           <section className="memories-view">
             <div className="memory-toolbar">
-              <p>共收藏了 <strong>{entries.length}</strong> 个日常片段</p>
+              <div>
+                <p>共收藏了 <strong>{entries.length}</strong> 个日常片段</p>
+                <div className="memory-mode-tabs" aria-label="时光簿视图">
+                  <button className={memoryMode === "list" ? "active" : ""} onClick={() => setMemoryMode("list")}>☰ 列表</button>
+                  <button className={memoryMode === "month" ? "active" : ""} onClick={() => setMemoryMode("month")}>▦ 月历</button>
+                  <button className={memoryMode === "week" ? "active" : ""} onClick={() => setMemoryMode("week")}>▤ 周视图</button>
+                </div>
+              </div>
               <button onClick={() => setView("write")}>＋ 写下今天</button>
             </div>
+            <div className="tag-filter-panel">
+              <span>按标签筛选</span>
+              <div>
+                <button className={filterTags.length === 0 ? "active" : ""} onClick={() => setFilterTags([])}>全部</button>
+                {availableTags.map((tag) => <button key={tag} className={filterTags.includes(tag) ? "active" : ""} onClick={() => setFilterTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}>#{tag}</button>)}
+              </div>
+            </div>
+            {memoryMode !== "list" && <div className="calendar-nav">
+              <button onClick={() => shiftCalendar(-1)} aria-label="上一段时间">‹</button>
+              <strong>{memoryMode === "month"
+                ? `${monthAnchor.getFullYear()} 年 ${monthAnchor.getMonth() + 1} 月`
+                : `${weekStart.getMonth() + 1}月${weekStart.getDate()}日 — ${weekDays[6].getMonth() + 1}月${weekDays[6].getDate()}日`}</strong>
+              <button onClick={() => setCalendarAnchor(localDate())}>今天</button>
+              <button onClick={() => shiftCalendar(1)} aria-label="下一段时间">›</button>
+            </div>}
             {loading ? (
               <div className="loading-note">正在翻开你的手帐…</div>
             ) : entries.length === 0 ? (
               <div className="empty-book"><span>✦</span><h2>时光簿还是空的</h2><p>去记录今天吧，哪怕只是一句话。</p></div>
-            ) : (
+            ) : filteredEntries.length === 0 ? (
+              <div className="empty-book"><span>⌕</span><h2>没有符合标签的记录</h2><p>换一个标签组合看看吧。</p></div>
+            ) : memoryMode === "list" ? (
               <div className="entry-list">
-                {entries.map((entry) => editingId === entry.id && editDraft ? (
+                {filteredEntries.map((entry) => editingId === entry.id && editDraft ? (
                   <form className="entry-card entry-edit-card" key={entry.id} onSubmit={(event) => updateEntry(event, entry.id)}>
                     <div className="edit-top-row">
                       <label><span>日期</span><input type="date" value={editDraft.entryDate} onChange={(event) => setEditDraft({ ...editDraft, entryDate: event.target.value })} /></label>
@@ -486,6 +564,58 @@ export default function Home() {
                     </div>
                   </article>
                 ))}
+              </div>
+            ) : memoryMode === "month" ? (
+              <div className="month-calendar">
+                <div className="calendar-weekdays">{weekDayNames.map((name) => <span key={name}>{name}</span>)}</div>
+                <div className="month-grid">
+                  {monthDays.map((day) => {
+                    const key = dateKey(day);
+                    const dayEntries = entriesByDate.get(key) ?? [];
+                    const photo = dayEntries.flatMap((entry) => entry.photos)[0];
+                    const isCurrentMonth = day.getMonth() === monthAnchor.getMonth();
+                    return <article className={`calendar-day${isCurrentMonth ? "" : " muted"}${key === localDate() ? " today" : ""}`} key={key}>
+                      <div className="calendar-day-number"><span>{day.getDate()}</span>{dayEntries.length > 0 && <small>{dayEntries.length} 篇</small>}</div>
+                      {photo ? <div className="calendar-photo">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.url} alt={`${key} 的手帐照片`} loading="lazy" />
+                        <span>{dayEntries[0].mood}</span>
+                      </div> : dayEntries.length > 0 ? <div className="calendar-note-preview"><span>{dayEntries[0].mood}</span><p>{dayEntries[0].title || dayEntries[0].content || "今日随记"}</p></div> : <div className="calendar-empty-mark">·</div>}
+                    </article>;
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="week-view">
+                <section className="week-photo-story">
+                  <div className="week-section-title"><span>本周影像</span><i /></div>
+                  {weekDays.flatMap((day) => (entriesByDate.get(dateKey(day)) ?? []).flatMap((entry) => entry.photos.map((photo) => ({ photo, entry })))).length > 0 ? (
+                    <div className="week-photo-strip">
+                      {weekDays.flatMap((day) => (entriesByDate.get(dateKey(day)) ?? []).flatMap((entry) => entry.photos.map((photo) => ({ photo, entry })))).slice(0, 7).map(({ photo, entry }) => <figure key={photo.id}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={photo.url} alt={photo.name} loading="lazy" />
+                        <figcaption>{Number(entry.entryDate.slice(5, 7))}月{Number(entry.entryDate.slice(8))}日 · {entry.mood}</figcaption>
+                      </figure>)}
+                    </div>
+                  ) : <div className="week-no-photos">这一周还没有照片，文字也同样值得被收藏。</div>}
+                </section>
+                <section className="week-journals">
+                  <div className="week-section-title"><span>一周日记</span><i /></div>
+                  {weekDays.map((day) => {
+                    const key = dateKey(day);
+                    const dayEntries = entriesByDate.get(key) ?? [];
+                    return <article className={`week-day${key === localDate() ? " today" : ""}`} key={key}>
+                      <div className="week-day-date"><span>{weekDayNames[day.getDay()]}</span><strong>{day.getDate()}</strong><small>{day.getMonth() + 1}月</small></div>
+                      <div className="week-day-entries">
+                        {dayEntries.length > 0 ? dayEntries.map((entry) => <div className="week-entry" key={entry.id}>
+                          <div><span>{entry.mood}</span><strong>{entry.title || "无题日常"}</strong></div>
+                          {entry.content && <p>{entry.content}</p>}
+                          {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
+                        </div>) : <p className="week-empty-day">这一天留白了</p>}
+                      </div>
+                    </article>;
+                  })}
+                </section>
               </div>
             )}
           </section>
