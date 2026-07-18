@@ -34,7 +34,7 @@ button { color: inherit; }
 .date-chip span { font-size: 10px; text-transform: uppercase; color: #a59788; }
 .date-chip strong { font: 600 26px var(--font-serif); }
 
-.write-layout { width: 100%; max-width: 1160px; min-width: 0; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 265px); gap: 25px; align-items: start; }
+.write-layout { width: 100%; max-width: 1160px; min-width: 0; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 25px; align-items: start; }
 .journal-card { position: relative; min-width: 0; background: var(--paper); min-height: 640px; border-radius: 9px 9px 26px 9px; padding: 34px 42px 28px 58px; box-shadow: 0 14px 45px rgba(80,76,63,.09); overflow: hidden; border: 1px solid rgba(117,105,89,.08); }
 .journal-card::before { content: ""; position: absolute; left: 37px; top: 0; bottom: 0; width: 1px; background: rgba(203,144,130,.28); box-shadow: 4px 0 rgba(203,144,130,.08); }
 .journal-card::after { content: ""; position: absolute; inset: 110px 0 120px; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0, transparent 38px, rgba(105,122,111,.09) 39px); }
@@ -76,8 +76,8 @@ button { color: inherit; }
 .save-button:hover { background: #5d766a; transform: translateY(-1px); }
 .save-button:disabled { opacity: .6; cursor: wait; }
 
-.right-rail { width: 100%; max-width: 100%; min-width: 0; display: grid; gap: 22px; overflow: hidden; }
-.today-card, .prompt-card { background: rgba(255,253,248,.88); border-radius: 8px 8px 20px 8px; padding: 22px; box-shadow: 0 10px 30px rgba(80,76,63,.07); border: 1px solid rgba(117,105,89,.07); }
+.right-rail { width: 100%; max-width: 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; overflow: visible; }
+.today-card, .prompt-card { min-width: 0; min-height: 190px; background: rgba(255,253,248,.88); border-radius: 8px 8px 20px 8px; padding: 22px; box-shadow: 0 10px 30px rgba(80,76,63,.07); border: 1px solid rgba(117,105,89,.07); }
 .section-heading { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-serif); letter-spacing: .1em; color: #63746b; }
 .section-heading i { flex: 1; height: 1px; background: #dedbd2; }
 .empty-today { height: 155px; display: grid; place-content: center; text-align: center; color: #aaa398; }
@@ -87,8 +87,8 @@ button { color: inherit; }
 .mini-entry > span { font-size: 24px; }
 .mini-entry div { min-width: 0; }
 .mini-entry strong { font: 600 13px var(--font-serif); }
-.mini-entry p { margin: 5px 0 0; font-size: 11px; color: #938a80; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.prompt-card { position: relative; max-width: 100%; background: #ebe1cc; padding: 29px 25px 26px; overflow: hidden; }
+.mini-entry p { display: -webkit-box; margin: 5px 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 11px; line-height: 1.7; color: #938a80; }
+.prompt-card { position: relative; max-width: 100%; background: #ebe1cc; padding: 29px 25px 26px; overflow: visible; }
 .prompt-card::after { content: ""; position: absolute; width: 52px; height: 52px; right: 12px; bottom: 9px; opacity: .32; border: 1px solid #87998e; border-radius: 50%; box-shadow: inset 0 0 0 4px #ebe1cc, inset 0 0 0 5px #87998e; }
 .tape { position: absolute; width: 70px; height: 20px; background: rgba(255,255,255,.47); top: -8px; left: 96px; transform: rotate(-3deg); }
 .prompt-card p { margin: 0 0 12px; color: #9e8071; font-size: 10px; letter-spacing: .15em; }
