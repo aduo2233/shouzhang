@@ -23,6 +23,7 @@ type EditDraft = Pick<Entry, "entryDate" | "title" | "content" | "mood" | "tags"
 };
 type WeatherKind = "off" | "snow" | "rain";
 type WorldScene = "grounds" | "hall" | "classroom" | "archive" | "bedroom" | "desk";
+type PaperStyle = "soft" | "crumpled";
 type ParticleStyle = CSSProperties & Record<`--${string}`, string>;
 type WeatherLocation = { latitude: number; longitude: number };
 type LiveWeather = {
@@ -228,6 +229,7 @@ export default function Home() {
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [editMessage, setEditMessage] = useState("");
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [paperStyle, setPaperStyle] = useState<PaperStyle>("soft");
   const [currentScene, setCurrentScene] = useState<WorldScene>("grounds");
   const [worldTime, setWorldTime] = useState<"day" | "night">("day");
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -251,7 +253,7 @@ export default function Home() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem("magic-academy-settings-v1") ?? "null") as Partial<{ worldTime: "day" | "night"; soundEnabled: boolean; ambientVolume: number; weatherKind: WeatherKind; weatherSize: number; weatherDensity: number; weatherSpeed: number }> | null;
+        const saved = JSON.parse(localStorage.getItem("magic-academy-settings-v1") ?? "null") as Partial<{ worldTime: "day" | "night"; soundEnabled: boolean; ambientVolume: number; weatherKind: WeatherKind; weatherSize: number; weatherDensity: number; weatherSpeed: number; paperStyle: PaperStyle }> | null;
         settingsHydrated.current = true;
         if (!saved) return;
         if (saved.worldTime) setWorldTime(saved.worldTime);
@@ -261,6 +263,7 @@ export default function Home() {
         if (typeof saved.weatherSize === "number") setWeatherSize(saved.weatherSize);
         if (typeof saved.weatherDensity === "number") setWeatherDensity(saved.weatherDensity);
         if (typeof saved.weatherSpeed === "number") setWeatherSpeed(saved.weatherSpeed);
+        if (saved.paperStyle === "soft" || saved.paperStyle === "crumpled") setPaperStyle(saved.paperStyle);
       } catch { /* Ignore invalid local-only preferences. */ }
     }, 0);
     return () => window.clearTimeout(timer);
@@ -268,12 +271,12 @@ export default function Home() {
 
   useEffect(() => {
     if (!settingsHydrated.current) return;
-    localStorage.setItem("magic-academy-settings-v1", JSON.stringify({ worldTime, soundEnabled, ambientVolume, weatherKind, weatherSize, weatherDensity, weatherSpeed }));
+    localStorage.setItem("magic-academy-settings-v1", JSON.stringify({ worldTime, soundEnabled, ambientVolume, weatherKind, weatherSize, weatherDensity, weatherSpeed, paperStyle }));
     soundscapeManager.setWorldTime(worldTime);
     soundscapeManager.setWorkspaceOpen(workspaceOpen);
     soundscapeManager.setVolume(ambientVolume);
     void soundscapeManager.setEnabled(soundEnabled);
-  }, [worldTime, soundEnabled, ambientVolume, workspaceOpen, weatherKind, weatherSize, weatherDensity, weatherSpeed]);
+  }, [worldTime, soundEnabled, ambientVolume, workspaceOpen, weatherKind, weatherSize, weatherDensity, weatherSpeed, paperStyle]);
 
   useEffect(() => {
     if (assetsReady < 2) return;
@@ -798,7 +801,7 @@ export default function Home() {
         </div>
       </aside>
 
-      <section className="content" id="top">
+      <section className="content" id="top" data-paper-style={paperStyle}>
         <header className="topbar">
           <div>
             <p className="eyebrow">THE ELDENHALL JOURNAL</p>
@@ -811,6 +814,10 @@ export default function Home() {
               <button className={view === "month" ? "active" : ""} type="button" onClick={() => { setView("month"); soundscapeManager.playUi("page", .6); }}>月视图</button>
               <button className={view === "week" ? "active" : ""} type="button" onClick={() => { setView("week"); soundscapeManager.playUi("page", .6); }}>周视图</button>
             </div>
+            <div className="paper-style-picker" aria-label="纸张样式">
+              <button className={paperStyle === "soft" ? "active" : ""} type="button" aria-pressed={paperStyle === "soft"} onClick={() => setPaperStyle("soft")}>柔雾纸</button>
+              <button className={paperStyle === "crumpled" ? "active" : ""} type="button" aria-pressed={paperStyle === "crumpled"} onClick={() => setPaperStyle("crumpled")}>褶皱纸</button>
+            </div>
             <button className="workspace-close" type="button" onClick={closeWorkspace} aria-label="合上魔法日记，返回学院"><X size={19} /> 返回世界</button>
           </div>
         </header>
@@ -818,6 +825,7 @@ export default function Home() {
         {view === "write" ? (
           <div className="write-layout">
             <form className="journal-card" onSubmit={saveEntry}>
+              <span className="journal-paper-texture" aria-hidden="true" />
               <div className="paper-top">
                 <label className="date-field">
                   <span>记录日期</span>
