@@ -1,30 +1,17 @@
 "use client";
 
-import Image from "next/image";
-import { ChangeEvent, CSSProperties, FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, BookOpenText, CalendarDays, Castle, CloudRain, CloudSnow, Columns3, Feather, ImagePlus, MapPin, Moon, PenLine, RefreshCw, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Archive, BookOpenText, CalendarDays, Castle, CloudRain, CloudSnow, Columns3, Feather, MapPin, Moon, PenLine, RefreshCw, SlidersHorizontal, Sparkles, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { SaveEffect } from "./theme/theme-config";
 import { soundscapeManager } from "./theme/soundscape-manager";
+import { WorldSceneView } from "./components/world-scene";
+import { JournalEditor } from "./components/journal-editor";
+import { MemoriesWorkspace, type WorkspaceView } from "./components/memories-workspace";
+import { addDays, dateFromKey, dateKey, type Entry, localDate } from "./lib/journal";
 
-type Photo = { id: string; url: string; name: string };
-type Entry = {
-  id: string;
-  entryDate: string;
-  title: string;
-  content: string;
-  mood: string;
-  tags: string[];
-  photos: Photo[];
-  createdAt: string;
-};
-type EditDraft = Pick<Entry, "entryDate" | "title" | "content" | "mood" | "tags"> & {
-  keptPhotos: Photo[];
-  newFiles: File[];
-};
-type WeatherKind = "off" | "snow" | "rain";
-type WorldScene = "grounds" | "hall" | "classroom" | "archive" | "bedroom" | "desk";
+export type WeatherKind = "off" | "snow" | "rain";
+export type WorldScene = "grounds" | "hall" | "classroom" | "archive" | "bedroom" | "desk";
 type PaperStyle = "soft" | "crumpled";
-type ParticleStyle = CSSProperties & Record<`--${string}`, string>;
 type WeatherLocation = { latitude: number; longitude: number };
 type LiveWeather = {
   timezone: string;
@@ -103,131 +90,10 @@ function presetFromLiveWeather(weather: LiveWeather) {
   return { kind, density, size, speed };
 }
 
-const moods = [
-  { emoji: "☀️", label: "明朗" },
-  { emoji: "🌿", label: "平静" },
-  { emoji: "✨", label: "惊喜" },
-  { emoji: "🌧️", label: "低落" },
-  { emoji: "🌙", label: "疲惫" },
-];
-const builtInTags = ["日常", "家人", "美食", "旅行", "工作", "阅读", "运动", "宅家", "小确幸", "纪念日"];
-const weekDayNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-
-function dateKey(value: Date) {
-  const offset = value.getTimezoneOffset() * 60_000;
-  return new Date(value.getTime() - offset).toISOString().slice(0, 10);
-}
-
-function dateFromKey(value: string) {
-  return new Date(`${value}T12:00:00`);
-}
-
-function startOfWeek(value: Date) {
-  const result = new Date(value);
-  const day = result.getDay() || 7;
-  result.setDate(result.getDate() - day + 1);
-  result.setHours(12, 0, 0, 0);
-  return result;
-}
-
-function addDays(value: Date, amount: number) {
-  const result = new Date(value);
-  result.setDate(result.getDate() + amount);
-  return result;
-}
-
-function localDate() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60_000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
-}
-
-function readableDate(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  }).format(new Date(`${value}T12:00:00`));
-}
-
-function TagInput({ value, onChange, compact = false }: { value: string[]; onChange: (tags: string[]) => void; compact?: boolean }) {
-  const [draft, setDraft] = useState("");
-
-  function addTags(raw: string) {
-    const next = raw.split(/[,，\n]/).map((tag) => tag.trim().replace(/^#/, "")).filter(Boolean);
-    if (next.length > 0) onChange(Array.from(new Set([...value, ...next])).slice(0, 12));
-    setDraft("");
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter" || event.key === "," || event.key === "，") {
-      event.preventDefault();
-      addTags(draft);
-    } else if (event.key === "Backspace" && !draft && value.length > 0) {
-      onChange(value.slice(0, -1));
-    }
-  }
-
-  return (
-    <div className={`multi-tag-input${compact ? " compact" : ""}`}>
-      {value.map((tag) => (
-        <span key={tag}>#{tag}<button type="button" onClick={() => onChange(value.filter((item) => item !== tag))} aria-label={`删除标签 ${tag}`}>×</button></span>
-      ))}
-      <input
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={() => draft.trim() && addTags(draft)}
-        onPaste={(event) => {
-          const text = event.clipboardData.getData("text");
-          if (/[,，\n]/.test(text)) { event.preventDefault(); addTags(text); }
-        }}
-        placeholder={value.length ? "继续添加…" : "输入标签，按回车添加"}
-        aria-label="添加标签"
-      />
-      <div className="suggested-tags" aria-label="常用标签">
-        {builtInTags.filter((tag) => !value.includes(tag)).map((tag) => (
-          <button type="button" key={tag} onClick={() => onChange([...value, tag].slice(0, 12))}>＋{tag}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function NewPhotoPreviews({ files, onRemove }: { files: File[]; onRemove: (index: number) => void }) {
-  const items = useMemo(() => files.map((file) => ({ file, url: URL.createObjectURL(file) })), [files]);
-  useEffect(() => () => items.forEach((item) => URL.revokeObjectURL(item.url)), [items]);
-  return (
-    <div className="preview-grid edit-preview-grid">
-      {items.map(({ file, url }, index) => (
-        <figure key={`${file.name}-${index}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={file.name} />
-          <button type="button" onClick={() => onRemove(index)} aria-label={`移除 ${file.name}`}>×</button>
-        </figure>
-      ))}
-    </div>
-  );
-}
-
 export default function Home() {
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [date, setDate] = useState(localDate());
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [mood, setMood] = useState("🌿");
-  const [tags, setTags] = useState<string[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [processingPhotos, setProcessingPhotos] = useState(false);
-  const [message, setMessage] = useState("");
-  const [view, setView] = useState<"write" | "memories" | "month" | "week">("write");
-  const [calendarAnchor, setCalendarAnchor] = useState(localDate());
-  const [filterTags, setFilterTags] = useState<string[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
-  const [editMessage, setEditMessage] = useState("");
+  const [view, setView] = useState<WorkspaceView>("write");
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [paperStyle, setPaperStyle] = useState<PaperStyle>("soft");
   const [currentScene, setCurrentScene] = useState<WorldScene>("grounds");
@@ -236,20 +102,20 @@ export default function Home() {
   const [ambientVolume, setAmbientVolume] = useState(0.34);
   const [weatherKind, setWeatherKind] = useState<WeatherKind>("snow");
   const [weatherSize, setWeatherSize] = useState(5);
-  const [weatherDensity, setWeatherDensity] = useState(28);
+  const [weatherDensity, setWeatherDensity] = useState(16);
   const [weatherSpeed, setWeatherSpeed] = useState(5);
   const [weatherPanelOpen, setWeatherPanelOpen] = useState(false);
   const [weatherLocation, setWeatherLocation] = useState<WeatherLocation | null>(null);
   const [liveWeather, setLiveWeather] = useState<LiveWeather | null>(null);
   const [weatherSyncing, setWeatherSyncing] = useState(false);
   const [weatherError, setWeatherError] = useState("");
-  const [assetsReady, setAssetsReady] = useState(0);
+  const [backdropReady, setBackdropReady] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
   const [lowPerformance, setLowPerformance] = useState(false);
+  const [pageHidden, setPageHidden] = useState(false);
   const [saveBurst, setSaveBurst] = useState<SaveEffect | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const contentInput = useRef<HTMLTextAreaElement>(null);
   const settingsHydrated = useRef(false);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -269,20 +135,34 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Persist local-only settings. Audio sync lives in separate effects below so
+  // changing paper style or weather does not restart the soundscape.
   useEffect(() => {
     if (!settingsHydrated.current) return;
     localStorage.setItem("magic-academy-settings-v1", JSON.stringify({ worldTime, soundEnabled, ambientVolume, weatherKind, weatherSize, weatherDensity, weatherSpeed, paperStyle }));
-    soundscapeManager.setWorldTime(worldTime);
-    soundscapeManager.setWorkspaceOpen(workspaceOpen);
-    soundscapeManager.setVolume(ambientVolume);
-    void soundscapeManager.setEnabled(soundEnabled);
-  }, [worldTime, soundEnabled, ambientVolume, workspaceOpen, weatherKind, weatherSize, weatherDensity, weatherSpeed, paperStyle]);
+  }, [worldTime, soundEnabled, ambientVolume, weatherKind, weatherSize, weatherDensity, weatherSpeed, paperStyle]);
 
   useEffect(() => {
-    if (assetsReady < 2) return;
+    soundscapeManager.setWorldTime(worldTime);
+  }, [worldTime]);
+
+  useEffect(() => {
+    soundscapeManager.setWorkspaceOpen(workspaceOpen);
+  }, [workspaceOpen]);
+
+  useEffect(() => {
+    soundscapeManager.setVolume(ambientVolume);
+  }, [ambientVolume]);
+
+  useEffect(() => {
+    void soundscapeManager.setEnabled(soundEnabled);
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (!backdropReady) return;
     const timer = window.setTimeout(() => setIntroComplete(true), 420);
     return () => window.clearTimeout(timer);
-  }, [assetsReady]);
+  }, [backdropReady]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -290,6 +170,12 @@ export default function Home() {
       setLowPerformance((device.deviceMemory ?? 8) <= 4 || navigator.hardwareConcurrency <= 4);
     }, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const update = () => setPageHidden(document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
   useEffect(() => {
@@ -352,7 +238,24 @@ export default function Home() {
     window.setTimeout(() => setSaveBurst(null), 1200);
   }
 
-  function openWorkspace(nextView: typeof view) {
+  const handleEntryCreated = useCallback((entry: Entry) => {
+    setEntries((current) => [entry, ...current]);
+    celebrateSave();
+  }, []);
+
+  const handleEntryUpdated = useCallback((entry: Entry) => {
+    setEntries((current) => current.map((item) => item.id === entry.id ? entry : item).sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.localeCompare(a.createdAt)));
+    celebrateSave();
+  }, []);
+
+  const handleEntryDeleted = useCallback((id: string) => {
+    setEntries((current) => current.filter((entry) => entry.id !== id));
+  }, []);
+
+  const handleBackdropReady = useCallback(() => setBackdropReady(true), []);
+
+  function openWorkspace(nextView: WorkspaceView) {
+    if (nextView === "write") setCurrentScene("desk");
     setView(nextView);
     setWorkspaceOpen(true);
     soundscapeManager.playUi(workspaceOpen ? "page" : "unroll", workspaceOpen ? 0.7 : 1);
@@ -386,15 +289,6 @@ export default function Home() {
     }
   }
 
-  const previews = useMemo(
-    () => files.map((file) => ({ file, url: URL.createObjectURL(file) })),
-    [files],
-  );
-
-  useEffect(() => {
-    return () => previews.forEach((preview) => URL.revokeObjectURL(preview.url));
-  }, [previews]);
-
   async function loadEntries() {
     try {
       const response = await fetch("/api/entries", { cache: "no-store" });
@@ -402,7 +296,7 @@ export default function Home() {
       const data = (await response.json()) as { entries: Entry[] };
       setEntries(data.entries);
     } catch {
-      setMessage("暂时没能读取手帐，请稍后再试。");
+      // The workspace surfaces its own empty state; nothing else to do here.
     } finally {
       setLoading(false);
     }
@@ -413,248 +307,33 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  async function compressPhoto(file: File) {
-    if (!file.type.startsWith("image/")) return null;
-    const bitmap = await createImageBitmap(file);
-    const maxEdge = 1280;
-    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    let quality = 0.78;
-    let blob: Blob | null = null;
-    do {
-      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-      quality -= 0.12;
-    } while (blob && blob.size > 125_000 && quality >= 0.3);
-    if (!blob) return null;
-    const baseName = file.name.replace(/\.[^.]+$/, "").slice(0, 80) || "photo";
-    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
-  }
+  const recentToday = localDate();
+  const recentWeekStart = dateKey(addDays(dateFromKey(recentToday), -6));
+  const recentEntries = entries.filter((entry) => entry.entryDate >= recentWeekStart && entry.entryDate <= recentToday);
 
-  async function selectFiles(event: ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    setProcessingPhotos(true);
-    try {
-      const images = (await Promise.all(selected.map(compressPhoto))).filter((file): file is File => Boolean(file));
-      setFiles((current) => [...current, ...images].slice(0, 6));
-      if (images.length < selected.length) setMessage("有照片未能读取，已跳过。");
-    } finally {
-      setProcessingPhotos(false);
-    }
-  }
-
-  async function saveEntry(event: FormEvent) {
-    event.preventDefault();
-    if (!content.trim() && !title.trim() && files.length === 0) {
-      setMessage("写下一句话，或放一张照片吧。");
-      return;
-    }
-
-    setSaving(true);
-    setMessage("");
-    const form = new FormData();
-    form.set("entryDate", date);
-    form.set("title", title.trim());
-    form.set("content", content.trim());
-    form.set("mood", mood);
-    form.set("tags", tags.join(","));
-    files.forEach((file) => form.append("photos", file));
-
-    try {
-      const response = await fetch("/api/entries", { method: "POST", body: form });
-      if (!response.ok) throw new Error();
-      const data = (await response.json()) as { entry: Entry };
-      setEntries((current) => [data.entry, ...current]);
-      setTitle("");
-      setContent("");
-      setTags([]);
-      setFiles([]);
-      setMessage("已经好好收进手帐里了。");
-      celebrateSave();
-    } catch {
-      setMessage("这次没有保存成功，请再试一次。");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function removeEntry(id: string) {
-    if (!window.confirm("确定删除这篇记录吗？")) return;
-    const response = await fetch(`/api/entries/${id}`, { method: "DELETE" });
-    if (response.ok) setEntries((current) => current.filter((entry) => entry.id !== id));
-  }
-
-  function beginEdit(entry: Entry) {
-    setEditingId(entry.id);
-    setEditDraft({
-      entryDate: entry.entryDate,
-      title: entry.title,
-      content: entry.content,
-      mood: entry.mood,
-      tags: [...entry.tags],
-      keptPhotos: [...entry.photos],
-      newFiles: [],
-    });
-    setEditMessage("");
-  }
-
-  async function selectEditFiles(event: ChangeEvent<HTMLInputElement>) {
-    if (!editDraft) return;
-    const selected = Array.from(event.target.files ?? []);
-    event.target.value = "";
-    setProcessingPhotos(true);
-    try {
-      const images = (await Promise.all(selected.map(compressPhoto))).filter((file): file is File => Boolean(file));
-      setEditDraft((current) => current ? { ...current, newFiles: [...current.newFiles, ...images].slice(0, Math.max(0, 6 - current.keptPhotos.length)) } : current);
-    } finally {
-      setProcessingPhotos(false);
-    }
-  }
-
-  async function updateEntry(event: FormEvent, id: string) {
-    event.preventDefault();
-    if (!editDraft) return;
-    if (!editDraft.title.trim() && !editDraft.content.trim() && editDraft.keptPhotos.length + editDraft.newFiles.length === 0) {
-      setEditMessage("至少保留一句话或一张照片。");
-      return;
-    }
-    setSaving(true);
-    setEditMessage("");
-    const form = new FormData();
-    form.set("entryDate", editDraft.entryDate);
-    form.set("title", editDraft.title.trim());
-    form.set("content", editDraft.content.trim());
-    form.set("mood", editDraft.mood);
-    form.set("tags", editDraft.tags.join(","));
-    form.set("keepPhotoIds", JSON.stringify(editDraft.keptPhotos.map((photo) => photo.id)));
-    editDraft.newFiles.forEach((file) => form.append("photos", file));
-    try {
-      const response = await fetch(`/api/entries/${id}`, { method: "PUT", body: form });
-      if (!response.ok) throw new Error();
-      const data = (await response.json()) as { entry: Entry };
-      setEntries((current) => current.map((entry) => entry.id === id ? data.entry : entry).sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.localeCompare(a.createdAt)));
-      setEditingId(null);
-      setEditDraft(null);
-      celebrateSave();
-    } catch {
-      setEditMessage("修改没有保存成功，请再试一次。");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const todayEntry = entries.find((entry) => entry.entryDate === date);
-  const recentEntries = entries.slice(0, 2);
-  const availableTags = useMemo(() => Array.from(new Set([...builtInTags, ...entries.flatMap((entry) => entry.tags)])), [entries]);
-  const filteredEntries = useMemo(() => filterTags.length === 0 ? entries : entries.filter((entry) => filterTags.every((tag) => entry.tags.includes(tag))), [entries, filterTags]);
-  const entriesByDate = useMemo(() => {
-    const grouped = new Map<string, Entry[]>();
-    filteredEntries.forEach((entry) => grouped.set(entry.entryDate, [...(grouped.get(entry.entryDate) ?? []), entry]));
-    return grouped;
-  }, [filteredEntries]);
-
-  function shiftCalendar(amount: number) {
-    const anchor = dateFromKey(calendarAnchor);
-    if (view === "month") anchor.setMonth(anchor.getMonth() + amount, 1);
-    else anchor.setDate(anchor.getDate() + amount * 7);
-    setCalendarAnchor(dateKey(anchor));
-  }
-
-  const monthAnchor = dateFromKey(calendarAnchor);
-  const monthStart = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), 1, 12);
-  const monthGridStart = addDays(monthStart, -monthStart.getDay());
-  const monthDays = Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index));
-  const weekStart = startOfWeek(dateFromKey(calendarAnchor));
-  const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-
-  const loadingProgress = Math.min(100, 18 + assetsReady * 41);
+  const loadingProgress = backdropReady ? 100 : 42;
   const activeScene = worldScenes[currentScene];
-  const particleCount = weatherKind === "off" ? 0 : Math.min(weatherDensity, lowPerformance ? 24 : 80);
-  const weatherParticles = Array.from({ length: particleCount }, (_, index) => {
-    const duration = (11 - weatherSpeed) * (weatherKind === "rain" ? 0.42 : 1.18) * (0.82 + (index % 7) * 0.045);
-    return {
-      id: index,
-      style: {
-        "--particle-left": `${(index * 37 + 11) % 101}%`,
-        "--particle-size": `${weatherSize * (0.72 + (index % 5) * 0.11)}px`,
-        "--particle-rain-width": `${Math.max(1, weatherSize * .18)}px`,
-        "--particle-rain-length": `${weatherSize * 5.5}px`,
-        "--particle-delay": `${-((index * 0.67) % Math.max(duration, 1))}s`,
-        "--particle-duration": `${Math.max(weatherKind === "rain" ? .55 : 2.2, duration)}s`,
-        "--particle-drift": `${((index * 29) % 82) - 41}px`,
-        "--particle-opacity": `${0.38 + (index % 6) * 0.075}`,
-      } as ParticleStyle,
-    };
-  });
+  const weatherVisibleHere = currentScene === "grounds" || currentScene === "desk";
 
   return (
     <main
-      className={`app-shell magic-world${workspaceOpen ? " workspace-open" : ""}${introComplete ? " scene-ready" : ""}${lowPerformance ? " low-performance" : ""}`}
+      className={`app-shell magic-world${workspaceOpen ? " workspace-open" : ""}${introComplete ? " scene-ready" : ""}${lowPerformance ? " low-performance" : ""}${pageHidden ? " page-hidden" : ""}`}
       data-time={worldTime}
       data-scene={currentScene}
     >
-      <div className="world-scene" aria-label={`${activeScene.title.join("，")}场景`}>
-        <div
-          className="world-backdrop poster-layer"
-          aria-hidden="true"
-          style={activeScene.image ? { backgroundImage: `linear-gradient(rgba(8,14,18,.1),rgba(8,14,18,.1)),url('${activeScene.image}')` } : undefined}
-        />
-        {currentScene === "grounds" ? (
-          <>
-            <Image
-              className="world-backdrop day-backdrop"
-              src="/assets/themes/magic-academy/images/castle-day.avif"
-              alt="湖畔英伦魔法学院与晴空远山"
-              fill
-              priority
-              unoptimized
-              sizes="100vw"
-              onLoad={() => setAssetsReady((current) => Math.min(2, current + 1))}
-              onError={() => setAssetsReady((current) => Math.min(2, current + 1))}
-            />
-            <Image
-              className="world-backdrop night-backdrop"
-              src="/assets/themes/magic-academy/images/castle-night.avif"
-              alt="有飞行学员、灯船和魔法光迹的湖畔学院夜景"
-              fill
-              priority
-              unoptimized
-              sizes="100vw"
-              onLoad={() => setAssetsReady((current) => Math.min(2, current + 1))}
-              onError={() => setAssetsReady((current) => Math.min(2, current + 1))}
-            />
-          </>
-        ) : activeScene.image ? (
-          <Image
-            key={currentScene}
-            className="world-backdrop interior-backdrop"
-            src={activeScene.image}
-            alt={activeScene.alt}
-            fill
-            unoptimized
-            sizes="100vw"
-          />
-        ) : null}
-        <div className="sky-grade" aria-hidden="true" />
-        <div className="moon-orb" aria-hidden="true" />
-        <div className="cloud-bank cloud-bank-far" aria-hidden="true" />
-        <div className="cloud-bank cloud-bank-near" aria-hidden="true" />
-        <div className="castle-window-lights" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
-        <div className="lake-haze" aria-hidden="true" />
-        <div className="star-field" aria-hidden="true">{Array.from({ length: 18 }, (_, index) => <i key={index} />)}</div>
-        <div className={`weather-layer ${weatherKind}`} aria-hidden="true">
-          {weatherParticles.map((particle) => <i key={particle.id} style={particle.style} />)}
-        </div>
-        <div className="foreground-trees foreground-left" aria-hidden="true" />
-        <div className="foreground-trees foreground-right" aria-hidden="true" />
-        <div className="stone-balustrade" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-      </div>
+      <WorldSceneView
+        scene={currentScene}
+        sceneImage={activeScene.image}
+        sceneAlt={activeScene.alt}
+        sceneLabel={activeScene.title.join("，")}
+        worldTime={worldTime}
+        weatherKind={weatherKind}
+        weatherSize={weatherSize}
+        weatherDensity={weatherDensity}
+        weatherSpeed={weatherSpeed}
+        lowPerformance={lowPerformance}
+        onBackdropReady={handleBackdropReady}
+      />
 
       {!introComplete && (
         <div className="world-loader" role="status" aria-live="polite">
@@ -680,7 +359,7 @@ export default function Home() {
         <div className="world-controls">
           <button className="theme-gate" type="button" aria-label="当前世界：英伦魔法学院" onClick={() => soundscapeManager.playUi("theme", 0.5)}><Sparkles size={14} /><span>英伦魔法学院</span></button>
           <div className="weather-control">
-            <button type="button" onClick={() => setWeatherPanelOpen((current) => !current)} aria-label="调节天气效果" aria-expanded={weatherPanelOpen} title={currentScene === "grounds" ? "天气效果" : "室内场景不显示天气"} disabled={currentScene !== "grounds"}>
+            <button type="button" onClick={() => setWeatherPanelOpen((current) => !current)} aria-label="调节天气效果" aria-expanded={weatherPanelOpen} title={currentScene === "desk" ? "调节窗外天气" : currentScene === "grounds" ? "天气效果" : "当前室内场景不显示天气"} disabled={!weatherVisibleHere}>
               {weatherKind === "rain" ? <CloudRain size={17} /> : weatherKind === "snow" ? <CloudSnow size={17} /> : <SlidersHorizontal size={17} />}
             </button>
             {weatherPanelOpen && (
@@ -728,15 +407,10 @@ export default function Home() {
       </header>
 
       {!workspaceOpen && currentScene !== "bedroom" && currentScene !== "desk" && <aside className="today-float">
-        <p><span /> TODAY AT ELDENHALL</p>
-        <h2>今日安排</h2>
-        <ol>
-          <li><time>09:30</time><span><strong>星象与潮汐</strong><small>北塔 · 观星室</small></span></li>
-          <li><time>14:00</time><span><strong>古代符文研习</strong><small>旧图书馆</small></span></li>
-          <li><time>19:20</time><span><strong>学院晚钟</strong><small>湖畔回廊</small></span></li>
-        </ol>
+        <p><span /> JOURNAL OF THE WEEK</p>
+        <h2>最近记录</h2>
         <div className="recent-journal">
-          <div><span>最近记录</span><small>{entries.length} 篇手帐</small></div>
+          <div><span>近七天</span><small>{recentEntries.length} 篇手帐</small></div>
           {loading ? (
             <p>正在翻阅记忆……</p>
           ) : recentEntries.length > 0 ? recentEntries.map((entry) => (
@@ -746,10 +420,10 @@ export default function Home() {
               <time>{entry.entryDate.slice(5).replace("-", ".")}</time>
             </button>
           )) : (
-            <p>还没有记录，今晚写下第一篇吧。</p>
+            <p>最近七天还没有记录，写下今天的第一篇吧。</p>
           )}
         </div>
-        <button className="today-course-link" type="button" onClick={() => openWorkspace("month")}>查看本月课程 <span>→</span></button>
+        <button className="today-course-link" type="button" onClick={() => openWorkspace("memories")}>翻阅全部记录 <span>→</span></button>
       </aside>}
 
       {!workspaceOpen && <section className="world-title">
@@ -763,7 +437,7 @@ export default function Home() {
         {currentScene === "desk" && <button type="button" onClick={() => openWorkspace("write")}>展开日记纸张 <b>→</b></button>}
       </section>}
 
-      {!workspaceOpen && <div className="world-hint"><i>{currentScene === "grounds" ? "☁" : "✦"}</i><span>{currentScene === "grounds" ? "右上角可调节雨雪、大小、密度与速度" : "点击右下角入口，展开这个空间的功能"}</span></div>}
+      {!workspaceOpen && <div className="world-hint"><i>{weatherVisibleHere ? "☁" : "✦"}</i><span>{currentScene === "desk" ? "右上角可同步实时天气，雨雪只会落在窗外" : currentScene === "grounds" ? "右上角可调节雨雪、大小、密度与速度" : "点击右下角入口，展开这个空间的功能"}</span></div>}
 
       <div className="ambient-scene" aria-hidden="true">
         <span /><span /><span /><span /><span /><span />
@@ -809,7 +483,7 @@ export default function Home() {
           </div>
           <div className="topbar-actions">
             <div className="workspace-tabs" aria-label="日记工作区视图">
-              <button className={view === "write" ? "active" : ""} type="button" onClick={() => { setView("write"); soundscapeManager.playUi("page", .6); }}>书写</button>
+              <button className={view === "write" ? "active" : ""} type="button" onClick={() => { setView("write"); setCurrentScene("desk"); soundscapeManager.playUi("page", .6); }}>书写</button>
               <button className={view === "memories" ? "active" : ""} type="button" onClick={() => { setView("memories"); soundscapeManager.playUi("page", .6); }}>时光簿</button>
               <button className={view === "month" ? "active" : ""} type="button" onClick={() => { setView("month"); soundscapeManager.playUi("page", .6); }}>月视图</button>
               <button className={view === "week" ? "active" : ""} type="button" onClick={() => { setView("week"); soundscapeManager.playUi("page", .6); }}>周视图</button>
@@ -823,247 +497,16 @@ export default function Home() {
         </header>
 
         {view === "write" ? (
-          <div className="write-layout">
-            <form className="journal-card" onSubmit={saveEntry}>
-              <span className="journal-paper-texture" aria-hidden="true" />
-              <div className="paper-top">
-                <label className="date-field">
-                  <span>记录日期</span>
-                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                </label>
-                <div className="mood-picker" aria-label="选择心情">
-                  <span>此刻心情</span>
-                  <div>
-                    {moods.map((item) => (
-                      <button
-                        type="button"
-                        key={item.emoji}
-                        className={mood === item.emoji ? "selected" : ""}
-                        onClick={() => setMood(item.emoji)}
-                        aria-label={item.label}
-                        title={item.label}
-                      >{item.emoji}</button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <input
-                className="title-input"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    contentInput.current?.focus();
-                  }
-                }}
-                placeholder="给今天起个小标题……"
-                aria-label="手帐标题"
-              />
-              <textarea
-                ref={contentInput}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                onFocus={() => soundscapeManager.playUi("write", 0.5)}
-                placeholder="写下今天发生的事、一个念头，或者此刻的感受……"
-                aria-label="手帐内容"
-              />
-
-              {previews.length > 0 && (
-                <div className="preview-grid">
-                  {previews.map(({ file, url }, index) => (
-                    <figure key={`${file.name}-${index}`}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt={file.name} />
-                      <button type="button" onClick={() => setFiles(files.filter((_, i) => i !== index))} aria-label={`移除 ${file.name}`}>×</button>
-                    </figure>
-                  ))}
-                </div>
-              )}
-
-              <div className="paper-bottom">
-                <div className="tag-photo-row">
-                  <button className="photo-button" type="button" disabled={processingPhotos} onClick={() => fileInput.current?.click()}>
-                    <ImagePlus size={17} aria-hidden="true" /> {processingPhotos ? "正在整理照片…" : "添加照片"}
-                  </button>
-                  <input ref={fileInput} hidden type="file" accept="image/*" multiple onChange={selectFiles} />
-                  <TagInput value={tags} onChange={setTags} compact />
-                </div>
-                <div className="save-row">
-                  <span className={message ? "form-message show" : "form-message"}>{message}</span>
-                  <button className="save-button" disabled={saving || processingPhotos} type="submit">
-                    {saving ? "正在珍藏…" : "珍藏这一刻"}
-                  </button>
-                </div>
-              </div>
-            </form>
-
-            <aside className="right-rail">
-              <section className="today-card">
-                <div className="section-heading"><span>今日一页</span><i /></div>
-                {todayEntry ? (
-                  <button className="mini-entry" onClick={() => setView("memories")}>
-                    <span>{todayEntry.mood}</span>
-                    <div><strong>{todayEntry.title || "今日随记"}</strong><p>{todayEntry.content || "用照片记住了今天"}</p></div>
-                  </button>
-                ) : (
-                  <div className="empty-today"><span>◌</span><p>这一页还空着<br />等你落下第一笔</p></div>
-                )}
-              </section>
-              <section className="prompt-card">
-                <span className="tape" />
-                <p>今日灵感</p>
-                <strong>今天有什么小事，<br />让你偷偷开心了一下？</strong>
-                <small>不必写得完整，真实就很好。</small>
-              </section>
-            </aside>
-          </div>
+          <JournalEditor entries={entries} onEntrySaved={handleEntryCreated} onOpenMemories={() => setView("memories")} />
         ) : (
-          <section className="memories-view">
-            <div className="memory-toolbar">
-              <div>
-                <p>共收藏了 <strong>{entries.length}</strong> 个日常片段</p>
-                <small>{view === "memories" ? "全部日记" : view === "month" ? "月历视图" : "周视图"}</small>
-              </div>
-              <button onClick={() => setView("write")}><PenLine size={15} aria-hidden="true" /> 写下今天</button>
-            </div>
-            <div className="tag-filter-panel">
-              <span>按标签筛选</span>
-              <div>
-                <button className={filterTags.length === 0 ? "active" : ""} onClick={() => setFilterTags([])}>全部</button>
-                {availableTags.map((tag) => <button key={tag} className={filterTags.includes(tag) ? "active" : ""} onClick={() => setFilterTags((current) => current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag])}>#{tag}</button>)}
-              </div>
-            </div>
-            {(view === "month" || view === "week") && <div className="calendar-nav">
-              <button onClick={() => shiftCalendar(-1)} aria-label="上一段时间">‹</button>
-              <strong>{view === "month"
-                ? `${monthAnchor.getFullYear()} 年 ${monthAnchor.getMonth() + 1} 月`
-                : `${weekStart.getMonth() + 1}月${weekStart.getDate()}日 — ${weekDays[6].getMonth() + 1}月${weekDays[6].getDate()}日`}</strong>
-              <button onClick={() => setCalendarAnchor(localDate())}>今天</button>
-              <button onClick={() => shiftCalendar(1)} aria-label="下一段时间">›</button>
-            </div>}
-            {loading ? (
-              <div className="loading-note">正在翻开你的手帐…</div>
-            ) : entries.length === 0 ? (
-              <div className="empty-book"><span>✦</span><h2>时光簿还是空的</h2><p>去记录今天吧，哪怕只是一句话。</p></div>
-            ) : filteredEntries.length === 0 ? (
-              <div className="empty-book"><span>⌕</span><h2>没有符合标签的记录</h2><p>换一个标签组合看看吧。</p></div>
-            ) : view === "memories" ? (
-              <div className="entry-list">
-                {filteredEntries.map((entry) => editingId === entry.id && editDraft ? (
-                  <form className="entry-card entry-edit-card" key={entry.id} onSubmit={(event) => updateEntry(event, entry.id)}>
-                    <div className="edit-top-row">
-                      <label><span>日期</span><input type="date" value={editDraft.entryDate} onChange={(event) => setEditDraft({ ...editDraft, entryDate: event.target.value })} /></label>
-                      <div className="mood-picker edit-moods">
-                        <span>心情</span>
-                        <div>{moods.map((item) => <button type="button" key={item.emoji} className={editDraft.mood === item.emoji ? "selected" : ""} onClick={() => setEditDraft({ ...editDraft, mood: item.emoji })} aria-label={item.label}>{item.emoji}</button>)}</div>
-                      </div>
-                    </div>
-                    <input
-                      className="edit-title-input"
-                      value={editDraft.title}
-                      onChange={(event) => setEditDraft({ ...editDraft, title: event.target.value })}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          event.currentTarget.form?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
-                        }
-                      }}
-                      placeholder="记录标题"
-                    />
-                    <textarea className="edit-content-input" value={editDraft.content} onChange={(event) => setEditDraft({ ...editDraft, content: event.target.value })} placeholder="记录内容" />
-
-                    {editDraft.keptPhotos.length > 0 && <div className="edit-photo-grid">
-                      {editDraft.keptPhotos.map((photo) => <figure key={photo.id}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photo.url} alt={photo.name} />
-                        <button type="button" onClick={() => setEditDraft({ ...editDraft, keptPhotos: editDraft.keptPhotos.filter((item) => item.id !== photo.id) })} aria-label={`删除照片 ${photo.name}`}>×</button>
-                      </figure>)}
-                    </div>}
-                    {editDraft.newFiles.length > 0 && <NewPhotoPreviews files={editDraft.newFiles} onRemove={(index) => setEditDraft({ ...editDraft, newFiles: editDraft.newFiles.filter((_, itemIndex) => itemIndex !== index) })} />}
-
-                    <TagInput value={editDraft.tags} onChange={(nextTags) => setEditDraft({ ...editDraft, tags: nextTags })} />
-                    <div className="edit-actions">
-                      <label className={editDraft.keptPhotos.length + editDraft.newFiles.length >= 6 ? "edit-add-photo disabled" : "edit-add-photo"}>
-                        ＋ 添加照片
-                        <input hidden type="file" accept="image/*" multiple disabled={processingPhotos || editDraft.keptPhotos.length + editDraft.newFiles.length >= 6} onChange={selectEditFiles} />
-                      </label>
-                      <span>{editMessage}</span>
-                      <button type="button" className="cancel-edit" onClick={() => { setEditingId(null); setEditDraft(null); }}>取消</button>
-                      <button type="submit" className="confirm-edit" disabled={saving || processingPhotos}>{saving ? "保存中…" : "保存修改"}</button>
-                    </div>
-                  </form>
-                ) : (
-                  <article className="entry-card" key={entry.id}>
-                    <div className="entry-date"><strong>{entry.entryDate.slice(8)}</strong><span>{readableDate(entry.entryDate)}</span></div>
-                    <div className="entry-body">
-                      <div className="entry-title"><span>{entry.mood}</span><h2>{entry.title || "无题日常"}</h2></div>
-                      {entry.content && <p>{entry.content}</p>}
-                      {entry.photos.length > 0 && <div className={`entry-photos count-${Math.min(entry.photos.length, 3)}`}>
-                        {entry.photos.map((photo) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img key={photo.id} src={photo.url} alt={photo.name} loading="lazy" />
-                        ))}
-                      </div>}
-                      {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
-                    </div>
-                    <div className="entry-actions">
-                      <button onClick={() => beginEdit(entry)} aria-label="修改这篇记录"><PenLine size={15} /></button>
-                      <button onClick={() => removeEntry(entry.id)} aria-label="删除这篇记录"><X size={16} /></button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : view === "month" ? (
-              <div className="month-calendar">
-                <div className="calendar-weekdays">{weekDayNames.map((name) => <span key={name}>{name}</span>)}</div>
-                <div className="month-grid">
-                  {monthDays.map((day) => {
-                    const key = dateKey(day);
-                    const dayEntries = entriesByDate.get(key) ?? [];
-                    const photo = dayEntries.flatMap((entry) => entry.photos)[0];
-                    const isCurrentMonth = day.getMonth() === monthAnchor.getMonth();
-                    return <article className={`calendar-day${isCurrentMonth ? "" : " muted"}${key === localDate() ? " today" : ""}`} key={key}>
-                      <div className="calendar-day-number"><span>{day.getDate()}</span>{dayEntries.length > 0 && <small>{dayEntries.length} 篇</small>}</div>
-                      {photo ? <div className="calendar-photo">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={photo.url} alt={`${key} 的手帐照片`} loading="lazy" />
-                        <span>{dayEntries[0].mood}</span>
-                      </div> : dayEntries.length > 0 ? <div className="calendar-note-preview"><span>{dayEntries[0].mood}</span><p>{dayEntries[0].title || dayEntries[0].content || "今日随记"}</p></div> : <div className="calendar-empty-mark">·</div>}
-                    </article>;
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="week-view">
-                <div className="vertical-week-board">
-                  {weekDays.map((day) => {
-                    const key = dateKey(day);
-                    const dayEntries = entriesByDate.get(key) ?? [];
-                    const photos = dayEntries.flatMap((entry) => entry.photos);
-                    return <article className={`vertical-day-column${key === localDate() ? " today" : ""}`} key={key}>
-                      <header className="vertical-day-header"><span>{weekDayNames[day.getDay()]}</span><strong>{day.getDate()}</strong><small>{day.getMonth() + 1}月</small></header>
-                      <div className="vertical-day-photo">
-                        {photos[0] ? <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={photos[0].url} alt={`${key} 的手帐照片`} loading="lazy" />
-                          {photos.length > 1 && <span>＋{photos.length - 1}</span>}
-                        </> : <div><span>◌</span><small>今日无照片</small></div>}
-                      </div>
-                      <div className="vertical-day-entries">
-                        {dayEntries.length > 0 ? dayEntries.map((entry) => <div className="vertical-week-entry" key={entry.id}>
-                          <div><span>{entry.mood}</span><strong>{entry.title || "无题日常"}</strong></div>
-                          {entry.content && <p>{entry.content}</p>}
-                          {entry.tags.length > 0 && <div className="tags">{entry.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>}
-                        </div>) : <p className="vertical-empty-day">这一天<br />留白了</p>}
-                      </div>
-                    </article>;
-                  })}
-                </div>
-              </div>
-            )}
-          </section>
+          <MemoriesWorkspace
+            entries={entries}
+            loading={loading}
+            view={view}
+            onSwitchView={setView}
+            onEntryUpdated={handleEntryUpdated}
+            onEntryDeleted={handleEntryDeleted}
+          />
         )}
       </section>
     </main>

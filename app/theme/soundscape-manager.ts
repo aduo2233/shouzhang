@@ -41,6 +41,8 @@ class SoundscapeManager {
   private ambient = new Map<string, HTMLAudioElement>();
   private uiPool = new Map<UiSound, HTMLAudioElement[]>();
   private fadeFrame: number | null = null;
+  private lastVolumeSync = 0;
+  private volumeSyncTimer: number | null = null;
 
   constructor() {
     if (typeof document !== "undefined") {
@@ -78,8 +80,13 @@ class SoundscapeManager {
 
   private async syncAmbient(duration = 1100) {
     if (typeof document === "undefined") return;
+    if (this.enabled) {
+      Object.values(AMBIENT).forEach((source) => this.getAmbient(source));
+    } else if (this.ambient.size === 0) {
+      // Sound is off and nothing was ever created: no audio objects, no rAF.
+      return;
+    }
     const targets = this.targets();
-    Object.values(AMBIENT).forEach((source) => this.getAmbient(source));
     if (!this.enabled || document.hidden) {
       targets.clear();
     }
@@ -131,7 +138,20 @@ class SoundscapeManager {
 
   setVolume(volume: number) {
     this.volume = Math.max(0, Math.min(1, volume));
-    if (this.enabled) void this.syncAmbient(180);
+    if (!this.enabled) return;
+    // Throttle slider drags; a trailing call lands the final value.
+    const now = performance.now();
+    const elapsed = now - this.lastVolumeSync;
+    if (elapsed >= 80) {
+      this.lastVolumeSync = now;
+      void this.syncAmbient(180);
+    } else if (this.volumeSyncTimer === null) {
+      this.volumeSyncTimer = window.setTimeout(() => {
+        this.volumeSyncTimer = null;
+        this.lastVolumeSync = performance.now();
+        void this.syncAmbient(180);
+      }, 80 - elapsed);
+    }
   }
 
   playUi(name: UiSound, gain = 1) {

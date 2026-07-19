@@ -39,7 +39,7 @@ Mixkit 的音效列表不显示单独作者署名，因此原作者栏如实记�
 
 | 本地文件名 | 来源 / 原曲目名 | 原作者 | 许可证 | 原始页面 | 使用位置 |
 | --- | --- | --- | --- | --- | --- |
-| `audio/ambient-day-birds.mp3` | Mixkit / Morning birds | Mixkit contributor（列表未公开署名） | Mixkit Sound Effects Free License | https://mixkit.co/free-sound-effects/bird/ | 白昼主环境循环 |
+| `audio/ambient-day-birds.mp3` | Mixkit / Morning birds | Mixkit contributor（列表未公开署名） | Mixkit Sound Effects Free License | https://mixkit.co/free-sound-effects/bird/ | 白昼主环境循环（本地裁剪为 90 秒无缝循环并降为 96 kbps） |
 | `audio/ambient-night-owl.mp3` | Mixkit / Owl in a forest | Mixkit contributor（列表未公开署名） | Mixkit Sound Effects Free License | https://mixkit.co/free-sound-effects/bird/ | 夜晚主环境循环 |
 | `audio/fireplace-wind.mp3` | Mixkit / Campfire night wind | Mixkit contributor（列表未公开署名） | Mixkit Sound Effects Free License | https://mixkit.co/free-sound-effects/ambience/ | 日记工作区壁炉层 |
 | `audio/rain-loop.mp3` | Mixkit / Light rain loop | Mixkit contributor（列表未公开署名） | Mixkit Sound Effects Free License | https://mixkit.co/free-sound-effects/ambience/ | 夜晚低音量天气层 |

@@ -5,20 +5,23 @@ import test from "node:test";
 const projectFile = (path) => new URL(`../${path}`, import.meta.url);
 
 test("keeps the journal data flow and editing interactions intact", async () => {
-  const [page, entriesRoute, entryRoute, photoRoute] = await Promise.all([
-    readFile(projectFile("app/page.tsx"), "utf8"),
+  const [journalEditor, memoriesWorkspace, tagInput, entriesRoute, entryRoute, photoRoute] = await Promise.all([
+    readFile(projectFile("app/components/journal-editor.tsx"), "utf8"),
+    readFile(projectFile("app/components/memories-workspace.tsx"), "utf8"),
+    readFile(projectFile("app/components/tag-input.tsx"), "utf8"),
     readFile(projectFile("app/api/entries/route.ts"), "utf8"),
     readFile(projectFile("app/api/entries/[id]/route.ts"), "utf8"),
     readFile(projectFile("app/api/photos/[id]/route.ts"), "utf8"),
   ]);
 
-  assert.match(page, /fetch\("\/api\/entries"/);
-  assert.match(page, /method: "POST"/);
-  assert.match(page, /method: "PUT"/);
-  assert.match(page, /method: "DELETE"/);
-  assert.match(page, /event\.key === "Enter"/);
-  assert.match(page, /contentInput\.current\?\.focus\(\)/);
-  assert.match(page, /Array\.from\(new Set\(\[\.\.\.value, \.\.\.next\]\)\)/);
+  assert.match(journalEditor, /fetch\("\/api\/entries"/);
+  assert.match(journalEditor, /method: "POST"/);
+  assert.match(journalEditor, /event\.key === "Enter"/);
+  assert.match(journalEditor, /contentInput\.current\?\.focus\(\)/);
+  assert.match(memoriesWorkspace, /method: "PUT"/);
+  assert.match(memoriesWorkspace, /method: "DELETE"/);
+  assert.match(tagInput, /event\.key === "Enter"/);
+  assert.match(tagInput, /Array\.from\(new Set\(\[\.\.\.value, \.\.\.next\]\)\)/);
   assert.match(entriesRoute, /env\.DB/);
   assert.match(entriesRoute, /env\.MEDIA\.put/);
   assert.match(entryRoute, /env\.MEDIA\.delete/);
@@ -26,8 +29,9 @@ test("keeps the journal data flow and editing interactions intact", async () => 
 });
 
 test("defines one immersive academy world with accessible controls and future interfaces only", async () => {
-  const [page, config, styles, layout, soundscape, manifest, weatherRoute] = await Promise.all([
+  const [page, worldScene, config, styles, layout, soundscape, manifest, weatherRoute] = await Promise.all([
     readFile(projectFile("app/page.tsx"), "utf8"),
+    readFile(projectFile("app/components/world-scene.tsx"), "utf8"),
     readFile(projectFile("app/theme/theme-config.ts"), "utf8"),
     readFile(projectFile("app/globals.css"), "utf8"),
     readFile(projectFile("app/layout.tsx"), "utf8"),
@@ -42,7 +46,10 @@ test("defines one immersive academy world with accessible controls and future in
     assert.match(config, new RegExp(`id: "${id}"`));
   }
   assert.match(config, /status: "interface-only"/);
-  assert.match(page, /className="world-scene"/);
+  assert.match(worldScene, /className="world-scene"/);
+  assert.match(worldScene, /interior-backdrop/);
+  assert.match(worldScene, /className=\{`weather-layer \$\{weatherKind\}`\}/);
+  assert.match(worldScene, /unoptimized/);
   assert.match(page, /data-time=\{worldTime\}/);
   assert.match(page, /aria-label="学院世界导航"/);
   assert.match(page, /openWorkspace\("write"\)/);
@@ -54,16 +61,13 @@ test("defines one immersive academy world with accessible controls and future in
   assert.match(page, /changeWorldScene\("bedroom"\)/);
   assert.match(page, /changeWorldScene\("desk"\)/);
   assert.match(page, /data-scene=\{currentScene\}/);
-  assert.match(page, /interior-backdrop/);
   assert.match(page, /navigator\.geolocation\.getCurrentPosition/);
   assert.match(page, /setInterval\(\(\) => void syncWeather\(\), 15 \* 60 \* 1000\)/);
   assert.match(page, /presetFromLiveWeather/);
-  assert.match(page, /className=\{`weather-layer \$\{weatherKind\}`\}/);
   assert.match(page, /setWeatherDensity/);
   assert.match(page, /setWeatherSize/);
   assert.match(page, /setWeatherSpeed/);
   assert.doesNotMatch(page, /onPointerMove=\{moveScene\}/);
-  assert.match(page, /unoptimized/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
   assert.match(styles, /\.magic-world\.low-performance/);
   assert.match(styles, /100vw/);
@@ -71,7 +75,7 @@ test("defines one immersive academy world with accessible controls and future in
   assert.match(styles, /crumpled-paper-texture\.avif/);
   assert.match(styles, /@keyframes weather-snow/);
   assert.match(styles, /@keyframes weather-rain/);
-  assert.match(styles, /not\(\[data-scene="grounds"\]\) \.weather-layer/);
+  assert.match(styles, /not\(\[data-scene="grounds"\]\):not\(\[data-scene="desk"\]\) \.weather-layer/);
   assert.match(styles, /grid-template-columns:\s*repeat\(7/);
   assert.match(soundscape, /document\.hidden/);
   assert.match(soundscape, /audio\.loop = true/);

@@ -5,8 +5,12 @@ export const dynamic = "force-dynamic";
 type EntryRow = { id: string; entry_date: string; title: string; content: string; mood: string; tags: string; created_at: number };
 type PhotoRow = { id: string; entry_id: string; file_name: string };
 
-async function prepareDatabase() {
-  await env.DB.batch([
+// Schema is created at most once per worker isolate instead of on every
+// request; fresh environments still self-initialize on the first call.
+let schemaReady: Promise<unknown> | null = null;
+
+function prepareDatabase() {
+  schemaReady ??= env.DB.batch([
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, entry_date TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
       content TEXT NOT NULL DEFAULT '', mood TEXT NOT NULL DEFAULT '🌿',
@@ -18,7 +22,21 @@ async function prepareDatabase() {
     )`),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS entries_date_idx ON entries (entry_date DESC, created_at DESC)"),
     env.DB.prepare("CREATE INDEX IF NOT EXISTS photos_entry_idx ON photos (entry_id)"),
-  ]);
+  ]).then(() => undefined, (error: unknown) => {
+    schemaReady = null;
+    throw error;
+  });
+  return schemaReady;
+}
+
+function groupPhotosByEntry(photos: PhotoRow[]) {
+  const grouped = new Map<string, PhotoRow[]>();
+  for (const photo of photos) {
+    const list = grouped.get(photo.entry_id);
+    if (list) list.push(photo);
+    else grouped.set(photo.entry_id, [photo]);
+  }
+  return grouped;
 }
 
 function serialize(row: EntryRow, photos: PhotoRow[]) {
@@ -30,7 +48,7 @@ function serialize(row: EntryRow, photos: PhotoRow[]) {
     mood: row.mood,
     tags: JSON.parse(row.tags || "[]") as string[],
     createdAt: new Date(row.created_at).toISOString(),
-    photos: photos.filter((photo) => photo.entry_id === row.id).map((photo) => ({
+    photos: photos.map((photo) => ({
       id: photo.id,
       name: photo.file_name,
       url: `/api/photos/${photo.id}`,
@@ -45,8 +63,8 @@ export async function GET() {
     env.DB.prepare("SELECT id, entry_id, file_name FROM photos ORDER BY created_at ASC"),
   ]);
   const rows = (entryResult.results ?? []) as unknown as EntryRow[];
-  const photos = (photoResult.results ?? []) as unknown as PhotoRow[];
-  return Response.json({ entries: rows.map((row) => serialize(row, photos)) });
+  const photosByEntry = groupPhotosByEntry((photoResult.results ?? []) as unknown as PhotoRow[]);
+  return Response.json({ entries: rows.map((row) => serialize(row, photosByEntry.get(row.id) ?? [])) });
 }
 
 export async function POST(request: Request) {

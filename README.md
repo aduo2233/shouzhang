@@ -53,6 +53,14 @@ npm test
 
 `npm test` 会先执行生产构建，再运行项目的行为测试。
 
+### 5. 本地生产预览
+
+```bash
+npm start
+```
+
+`npm start` 会先执行生产构建，再用 Wrangler/workerd 加载 `dist/` 中的产物（与线上一致的运行时，并带本地 D1/R2 模拟），同样监听 [http://localhost:4317](http://localhost:4317)。日常开发仍用 `npm run dev`；不需要预览时用 `Ctrl+C` 停止即可，避免服务长期挂后台。
+
 ## 使用流程
 
 1. 进入学院世界，可从画面中的入口前往大厅、课程室、记忆藏馆或私人卧室。
