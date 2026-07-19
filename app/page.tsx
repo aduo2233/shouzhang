@@ -353,6 +353,7 @@ export default function Home() {
   }
 
   function openWorkspace(nextView: typeof view) {
+    if (nextView === "write") setCurrentScene("desk");
     setView(nextView);
     setWorkspaceOpen(true);
     soundscapeManager.playUi(workspaceOpen ? "page" : "unroll", workspaceOpen ? 0.7 : 1);
@@ -575,6 +576,7 @@ export default function Home() {
 
   const loadingProgress = Math.min(100, 18 + assetsReady * 41);
   const activeScene = worldScenes[currentScene];
+  const weatherVisibleHere = currentScene === "grounds" || currentScene === "desk";
   const particleCount = weatherKind === "off" ? 0 : Math.min(weatherDensity, lowPerformance ? 24 : 80);
   const weatherParticles = Array.from({ length: particleCount }, (_, index) => {
     const duration = (11 - weatherSpeed) * (weatherKind === "rain" ? 0.42 : 1.18) * (0.82 + (index % 7) * 0.045);
@@ -680,7 +682,7 @@ export default function Home() {
         <div className="world-controls">
           <button className="theme-gate" type="button" aria-label="当前世界：英伦魔法学院" onClick={() => soundscapeManager.playUi("theme", 0.5)}><Sparkles size={14} /><span>英伦魔法学院</span></button>
           <div className="weather-control">
-            <button type="button" onClick={() => setWeatherPanelOpen((current) => !current)} aria-label="调节天气效果" aria-expanded={weatherPanelOpen} title={currentScene === "grounds" ? "天气效果" : "室内场景不显示天气"} disabled={currentScene !== "grounds"}>
+            <button type="button" onClick={() => setWeatherPanelOpen((current) => !current)} aria-label="调节天气效果" aria-expanded={weatherPanelOpen} title={currentScene === "desk" ? "调节窗外天气" : currentScene === "grounds" ? "天气效果" : "当前室内场景不显示天气"} disabled={!weatherVisibleHere}>
               {weatherKind === "rain" ? <CloudRain size={17} /> : weatherKind === "snow" ? <CloudSnow size={17} /> : <SlidersHorizontal size={17} />}
             </button>
             {weatherPanelOpen && (
@@ -763,7 +765,7 @@ export default function Home() {
         {currentScene === "desk" && <button type="button" onClick={() => openWorkspace("write")}>展开日记纸张 <b>→</b></button>}
       </section>}
 
-      {!workspaceOpen && <div className="world-hint"><i>{currentScene === "grounds" ? "☁" : "✦"}</i><span>{currentScene === "grounds" ? "右上角可调节雨雪、大小、密度与速度" : "点击右下角入口，展开这个空间的功能"}</span></div>}
+      {!workspaceOpen && <div className="world-hint"><i>{weatherVisibleHere ? "☁" : "✦"}</i><span>{currentScene === "desk" ? "右上角可同步实时天气，雨雪只会落在窗外" : currentScene === "grounds" ? "右上角可调节雨雪、大小、密度与速度" : "点击右下角入口，展开这个空间的功能"}</span></div>}
 
       <div className="ambient-scene" aria-hidden="true">
         <span /><span /><span /><span /><span /><span />
@@ -809,7 +811,7 @@ export default function Home() {
           </div>
           <div className="topbar-actions">
             <div className="workspace-tabs" aria-label="日记工作区视图">
-              <button className={view === "write" ? "active" : ""} type="button" onClick={() => { setView("write"); soundscapeManager.playUi("page", .6); }}>书写</button>
+              <button className={view === "write" ? "active" : ""} type="button" onClick={() => { setView("write"); setCurrentScene("desk"); soundscapeManager.playUi("page", .6); }}>书写</button>
               <button className={view === "memories" ? "active" : ""} type="button" onClick={() => { setView("memories"); soundscapeManager.playUi("page", .6); }}>时光簿</button>
               <button className={view === "month" ? "active" : ""} type="button" onClick={() => { setView("month"); soundscapeManager.playUi("page", .6); }}>月视图</button>
               <button className={view === "week" ? "active" : ""} type="button" onClick={() => { setView("week"); soundscapeManager.playUi("page", .6); }}>周视图</button>

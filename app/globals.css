@@ -3,7 +3,7 @@
 :root { --font-sans: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", serif; }
 * { box-sizing: border-box; }
 html { max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
-body { max-width: 100%; margin: 0; overflow-x: hidden; background: #f2efe8; color: var(--ink); font-family: var(--font-sans), sans-serif; }
+body { max-width: 100%; margin: 0; overflow-x: hidden; background: #f2efe8; color: var(--ink); font-family: var(--font-serif), serif; font-synthesis: none; text-rendering: optimizeLegibility; }
 button, input, textarea { font: inherit; }
 button { color: inherit; }
 .app-shell { width: 100%; min-width: 0; min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); }
@@ -493,9 +493,13 @@ html, body { height: 100%; overflow: hidden; background: #071019; }
 .magic-world:not([data-scene="grounds"]) .castle-window-lights,
 .magic-world:not([data-scene="grounds"]) .lake-haze,
 .magic-world:not([data-scene="grounds"]) .star-field,
-.magic-world:not([data-scene="grounds"]) .weather-layer,
 .magic-world:not([data-scene="grounds"]) .foreground-trees,
 .magic-world:not([data-scene="grounds"]) .stone-balustrade { display: none; }
+.magic-world:not([data-scene="grounds"]):not([data-scene="desk"]) .weather-layer { display:none; }
+.magic-world[data-scene="desk"] .weather-layer { inset:-6% 18% 47%;z-index:2;clip-path:polygon(0 0,100% 0,100% 100%,0 100%); }
+.magic-world[data-scene="desk"] .weather-layer::before { content:"";position:absolute;inset:0;pointer-events:none;transition:background .8s ease,backdrop-filter .8s ease; }
+.magic-world[data-scene="desk"] .weather-layer.rain::before { background:linear-gradient(180deg,rgba(78,116,145,.2),rgba(35,67,91,.25));backdrop-filter:brightness(.78) saturate(.72); }
+.magic-world[data-scene="desk"] .weather-layer.snow::before { background:linear-gradient(180deg,rgba(218,232,239,.1),rgba(173,202,219,.16));backdrop-filter:brightness(.92) saturate(.78); }
 @keyframes weather-snow { 0%{transform:translate3d(0,-8vh,0) rotate(0);opacity:0} 12%{opacity:var(--particle-opacity)} 100%{transform:translate3d(var(--particle-drift),118vh,0) rotate(280deg);opacity:.08} }
 @keyframes weather-rain { 0%{transform:translate3d(0,-12vh,0) rotate(8deg);opacity:0} 8%{opacity:var(--particle-opacity)} 100%{transform:translate3d(var(--particle-drift),124vh,0) rotate(8deg);opacity:.12} }
 .foreground-trees { position: absolute; bottom: -8%; width: 31vw; height: 78vh; opacity: .88; filter: blur(.6px); transform-origin: bottom; clip-path: polygon(0 0,38% 5%,31% 17%,58% 24%,42% 35%,72% 44%,49% 55%,80% 67%,43% 75%,69% 87%,39% 92%,55% 100%,0 100%); background: linear-gradient(100deg,#030808 0 28%,#07110e 62%,rgba(7,17,14,.25)); transition: filter 1.2s ease; }
@@ -609,6 +613,69 @@ html, body { height: 100%; overflow: hidden; background: #071019; }
 .magic-world .tag-filter-panel,
 .magic-world .empty-book,
 .magic-world .loading-note { background:rgba(165,151,124,.38);backdrop-filter:blur(.2px) saturate(.7); }
+
+/* Keep the translucent parchment readable over both bright and dark scenery. */
+.magic-world .prompt-card strong,
+.magic-world .empty-book,
+.magic-world .loading-note { color:#252a2b; }
+.magic-world .mini-entry strong { color:#e1bd55; }
+.magic-world .memory-toolbar,
+.magic-world .section-heading,
+.magic-world .calendar-day-number,
+.magic-world .vertical-day-header,
+.magic-world .vertical-week-entry strong { color:#e2bf58; }
+.magic-world .eyebrow { color:#e5c565; }
+.magic-world .topbar h1 { color:#efd887; }
+.magic-world .workspace-tabs,
+.magic-world .paper-style-picker { background:rgba(244,231,198,.9);border-color:rgba(75,49,29,.38);box-shadow:0 5px 16px rgba(35,22,12,.2);backdrop-filter:blur(6px); }
+.magic-world .workspace-tabs button,
+.magic-world .paper-style-picker button { color:#252a2b;text-shadow:none;font-weight:700; }
+.magic-world .workspace-tabs button:hover,
+.magic-world .paper-style-picker button:hover { background:rgba(112,73,49,.13); }
+.magic-world .workspace-tabs button.active,
+.magic-world .paper-style-picker button.active { color:#fff1c2;background:#633833;box-shadow:0 4px 12px rgba(45,25,19,.3); }
+.magic-world .workspace-close { color:#252a2b;background:rgba(244,231,198,.92);border-color:rgba(75,49,29,.38);text-shadow:none;font-weight:700;box-shadow:0 5px 16px rgba(35,22,12,.2); }
+.magic-world .workspace-close:hover { color:#fff1c2;background:#633833; }
+.magic-world .entry-title h2,
+.magic-world .entry-body > p { color:#ffc400;-webkit-text-fill-color:#ffc400;font-weight:600; }
+.magic-world .title-input::placeholder,
+.magic-world .journal-card textarea::placeholder { color:#f1dda0;-webkit-text-fill-color:#f1dda0;opacity:.72;font-weight:400; }
+.magic-world .title-input,
+.magic-world .journal-card textarea,
+.magic-world .date-field input,
+.magic-world .edit-title-input,
+.magic-world .edit-content-input,
+.magic-world .edit-top-row input { color:#ffc400;-webkit-text-fill-color:#ffc400;caret-color:#ffc400;font-weight:600;text-shadow:none; }
+.magic-world .edit-content-input { background:rgba(198,188,160,.34);border-color:rgba(174,145,81,.58);box-shadow:inset 0 0 28px rgba(73,62,46,.08);backdrop-filter:blur(2px); }
+.magic-world .edit-content-input::placeholder,
+.magic-world .edit-title-input::placeholder,
+.magic-world .multi-tag-input input::placeholder { color:#c89700;-webkit-text-fill-color:#c89700;opacity:1; }
+.magic-world .multi-tag-input input,
+.magic-world .suggested-tags button,
+.magic-world .cancel-edit { color:#3f4849; }
+.magic-world .photo-button,
+.magic-world .edit-add-photo { color:#293233; }
+.magic-world .memory-toolbar small,
+.magic-world .tag-filter-panel > span,
+.magic-world .date-field > span,
+.magic-world .entry-date span,
+.magic-world .edit-top-row label > span,
+.magic-world .edit-moods > span,
+.magic-world .calendar-day-number small,
+.magic-world .vertical-day-header small,
+.magic-world .vertical-empty-day { color:#dfbd58; }
+.magic-world .mini-entry p,
+.magic-world .calendar-note-preview p,
+.magic-world .vertical-week-entry p { color:#d8b44e; }
+.magic-world .prompt-card p,
+.magic-world .prompt-card small { color:#41494a; }
+.magic-world .memory-toolbar strong,
+.magic-world .entry-date strong,
+.magic-world .empty-book h2 { color:#e4bd4d; }
+.magic-world .tag-filter-panel button,
+.magic-world .calendar-nav button { color:#9a741a; }
+.magic-world .entry-actions button { color:#d5a928; }
+.magic-world .entry-actions button:hover { color:#2e211a;background:rgba(238,221,185,.5); }
 .magic-world .prompt-card,
 .magic-world .mini-entry,
 .magic-world .vertical-week-entry,
