@@ -1,8 +1,17 @@
-export type ThemeId = "meadow" | "academy" | "forest" | "shanhai" | "fengyi";
+export type ThemeId = "academy";
+export type PlannedThemeId = "shanhai" | "fengyi" | "forest";
 export type MotionLevel = "off" | "gentle" | "standard";
 export type SaveEffect = "leaf" | "spark" | "firefly" | "ink" | "gold";
 
-export type JournalTheme = {
+export type WorldAssetManifest = {
+  poster: string;
+  dayScene?: string;
+  nightScene?: string;
+  ambientDay?: string;
+  ambientNight?: string;
+};
+
+export type WorldTheme = {
   id: ThemeId;
   name: string;
   subtitle: string;
@@ -11,62 +20,51 @@ export type JournalTheme = {
   ornament: string;
   saveEffect: SaveEffect;
   soundscape: string | null;
+  entrances: readonly string[];
+  assets: WorldAssetManifest;
+  status: "active";
 };
 
-export const journalThemes: JournalTheme[] = [
-  {
-    id: "meadow",
-    name: "拾光原野",
-    subtitle: "晨光与鼠尾草",
-    description: "亚麻纸、嫩叶与清晨的风",
-    palette: ["#758d7f", "#f3eee3", "#d9a88e"],
-    ornament: "leaf",
-    saveEffect: "leaf",
-    soundscape: null,
+export type JournalTheme = WorldTheme;
+
+export type PlannedWorld = {
+  id: PlannedThemeId;
+  name: string;
+  sceneConcept: string;
+  workspaceMetaphor: string;
+  entrances: readonly string[];
+  status: "interface-only";
+  assets: WorldAssetManifest;
+};
+
+export const journalThemes: WorldTheme[] = [{
+  id: "academy",
+  name: "英伦魔法学院",
+  subtitle: "艾尔登霍尔",
+  description: "湖畔古堡、远塔、雾气与会发光的记忆藏馆",
+  palette: ["#08131d", "#c9a866", "#6b3a35"],
+  ornament: "star",
+  saveEffect: "spark",
+  soundscape: "/assets/themes/magic-academy/audio/ambient-day-birds.mp3",
+  entrances: ["城堡大厅", "魔法课程表", "记忆藏馆", "魔法日记"],
+  assets: {
+    poster: "/assets/themes/magic-academy/images/castle-poster.avif",
+    dayScene: "/assets/themes/magic-academy/images/castle-day.avif",
+    nightScene: "/assets/themes/magic-academy/images/castle-night.avif",
+    ambientDay: "/assets/themes/magic-academy/audio/ambient-day-birds.mp3",
+    ambientNight: "/assets/themes/magic-academy/audio/ambient-night-owl.mp3",
   },
-  {
-    id: "academy",
-    name: "英伦魔法学院",
-    subtitle: "烛火与古籍",
-    description: "原创学院书房、星图与羽毛笔",
-    palette: ["#2d2525", "#c7a96b", "#6d3440"],
-    ornament: "star",
-    saveEffect: "spark",
-    soundscape: null,
-  },
-  {
-    id: "forest",
-    name: "小森林",
-    subtitle: "木屋与萤火",
-    description: "林间木纹、植物图鉴与拍立得",
-    palette: ["#344e3b", "#d9c9a9", "#b66f47"],
-    ornament: "firefly",
-    saveEffect: "firefly",
-    soundscape: null,
-  },
-  {
-    id: "shanhai",
-    name: "山海问道",
-    subtitle: "宣纸与远山",
-    description: "水墨留白、青玉与云岚",
-    palette: ["#354b49", "#eee9dc", "#7f9a8c"],
-    ornament: "cloud",
-    saveEffect: "ink",
-    soundscape: null,
-  },
-  {
-    id: "fengyi",
-    name: "凤仪天下",
-    subtitle: "玄黑与宫红",
-    description: "丝绢暗纹、朱砂与旧金",
-    palette: ["#241b1b", "#9b342d", "#b89552"],
-    ornament: "petal",
-    saveEffect: "gold",
-    soundscape: null,
-  },
+  status: "active",
+}];
+
+// Future worlds intentionally expose structure only. They do not import assets or reuse the academy composition.
+export const plannedWorlds: PlannedWorld[] = [
+  { id: "shanhai", name: "山海问道", sceneConcept: "云海浮空仙山与问道亭", workspaceMetaphor: "宣纸卷轴", entrances: ["洞府", "藏经阁", "问道台", "修行历"], status: "interface-only", assets: { poster: "" } },
+  { id: "fengyi", name: "凤仪天下", sceneConcept: "深宫城楼、御花园与夜宴宫灯", workspaceMetaphor: "御案奏折", entrances: ["御书房", "起居注", "宫廷历", "御览卷宗"], status: "interface-only", assets: { poster: "" } },
+  { id: "forest", name: "小森林", sceneConcept: "林间木屋、树影与雨夜窗景", workspaceMetaphor: "木桌自然观察本", entrances: ["木屋手记", "森林日历", "植物图鉴", "记忆相册"], status: "interface-only", assets: { poster: "" } },
 ];
 
-export const defaultThemeId: ThemeId = "meadow";
+export const defaultThemeId: ThemeId = "academy";
 
 export function getTheme(id: ThemeId) {
   return journalThemes.find((theme) => theme.id === id) ?? journalThemes[0];

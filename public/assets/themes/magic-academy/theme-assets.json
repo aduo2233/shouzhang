@@ -1,0 +1,44 @@
+{
+  "id": "magic-academy",
+  "name": "艾尔登霍尔英伦魔法学院",
+  "version": 1,
+  "loadPolicy": "active-theme-only",
+  "poster": "/assets/themes/magic-academy/images/castle-poster.avif",
+  "scenes": {
+    "day": "/assets/themes/magic-academy/images/castle-day.avif",
+    "night": "/assets/themes/magic-academy/images/castle-night.avif",
+    "hall": "/assets/themes/magic-academy/images/interior-hall.avif",
+    "classroom": "/assets/themes/magic-academy/images/interior-classroom.avif",
+    "archive": "/assets/themes/magic-academy/images/interior-archive.avif",
+    "bedroom": "/assets/themes/magic-academy/images/interior-bedroom.avif",
+    "bedroomDesk": "/assets/themes/magic-academy/images/interior-bedroom-desk.avif"
+  },
+  "textures": {
+    "crumpledPaper": "/assets/themes/magic-academy/images/crumpled-paper-texture.avif"
+  },
+  "audio": {
+    "ambient": {
+      "day": "/assets/themes/magic-academy/audio/ambient-day-birds.mp3",
+      "night": "/assets/themes/magic-academy/audio/ambient-night-owl.mp3",
+      "fireplace": "/assets/themes/magic-academy/audio/fireplace-wind.mp3",
+      "rain": "/assets/themes/magic-academy/audio/rain-loop.mp3",
+      "wind": "/assets/themes/magic-academy/audio/wind-loop.mp3",
+      "bells": "/assets/themes/magic-academy/audio/distant-bells.mp3"
+    },
+    "ui": {
+      "hover": "/assets/themes/magic-academy/audio/ui-hover.mp3",
+      "open": "/assets/themes/magic-academy/audio/ui-open.mp3",
+      "unroll": "/assets/themes/magic-academy/audio/parchment-unroll.mp3",
+      "page": "/assets/themes/magic-academy/audio/page-turn.mp3",
+      "write": "/assets/themes/magic-academy/audio/quill-writing.mp3",
+      "save": "/assets/themes/magic-academy/audio/wax-seal-save.mp3",
+      "time": "/assets/themes/magic-academy/audio/day-night-toggle.mp3",
+      "theme": "/assets/themes/magic-academy/audio/theme-switch.mp3"
+    }
+  },
+  "licenseManifest": "/THIRD_PARTY_ASSETS.md",
+  "missingAssets": [
+    "academy-specific compressed GLB not used; no placeholder path",
+    "full-screen WebM not used; AVIF crossfade is the chosen scene renderer"
+  ]
+}
